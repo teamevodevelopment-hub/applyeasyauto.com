@@ -1,6 +1,8 @@
 import { badCredit } from "./bad-credit";
 import { consumerProposal } from "./consumer-proposal";
 import { newcomer } from "./newcomer";
+import creditScoreNeeded from "./posts/credit-score-needed.json";
+import oacMeaning from "./posts/oac-meaning.json";
 import { BLOG_SLUGS } from "./slugs";
 import { postFromJson, type Post } from "./types";
 
@@ -13,7 +15,7 @@ export type { Block, CoverIcon, Post, PostCopy } from "./types";
  * with their images in /public/blog/<id>/. To add one: save the JSON there, import it
  * below, add it to JSON_POSTS, and add its slug to slugs.ts.
  */
-const JSON_POSTS: unknown[] = [];
+const JSON_POSTS: unknown[] = [creditScoreNeeded, oacMeaning];
 
 /** Every article, newest first. */
 const ALL: Post[] = [badCredit, consumerProposal, newcomer, ...JSON_POSTS.map(postFromJson)].sort((a, b) => b.published.localeCompare(a.published));

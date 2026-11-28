@@ -6,6 +6,8 @@ export const BLOG_SLUGS: Record<string, string> = {
   "bad-credit": "bad-credit-car-loans-ontario-quebec",
   "consumer-proposal": "car-loan-consumer-proposal-bankruptcy",
   newcomer: "car-loans-for-newcomers-to-canada",
+  "credit-score-needed": "credit-score-for-car-loan-canada",
+  "oac-meaning": "what-does-oac-mean-car-loan",
 };
 
 export const BLOG_BASE = "/blog";

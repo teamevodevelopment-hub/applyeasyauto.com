@@ -21,8 +21,12 @@ export function resolveHref(target: string): string | null {
       return anchorHref("en", anchors.calculator);
     case "faq":
       return anchorHref("en", anchors.faq);
-    case "post":
-      return arg && postById(arg) ? postPath(arg) : null;
+    case "post": {
+      // Link only to published articles, so a live page never points at a draft.
+      // Until the target is published, the link text shows as plain text.
+      const target = arg ? postById(arg) : undefined;
+      return target && !target.draft ? postPath(target.id) : null;
+    }
     default:
       return null;
   }
