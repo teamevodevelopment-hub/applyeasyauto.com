@@ -8,13 +8,15 @@ const PRIORITY: Record<PageKey, number> = { home: 1, apply: 0.9, rates: 0.8, pri
 export default function sitemap(): MetadataRoute.Sitemap {
   const pages = Object.keys(ROUTES.en) as PageKey[];
   // The blog is English-only. Published articles only; drafts stay out of the sitemap.
+  const posts = publishedPosts();
   const blog = [
-    { url: `${site.url}${BLOG_BASE}`, changeFrequency: "weekly" as const, priority: 0.6 },
-    ...publishedPosts().map((post) => ({
+    { url: `${site.url}${BLOG_BASE}`, lastModified: posts[0] && (posts[0].updated ?? posts[0].published), changeFrequency: "weekly" as const, priority: 0.7 },
+    ...posts.map((post) => ({
       url: `${site.url}${postPath(post.id)}`,
       lastModified: post.updated ?? post.published,
       changeFrequency: "monthly" as const,
       priority: 0.6,
+      images: post.coverImage ? [`${site.url}${post.coverImage.src}`] : undefined,
     })),
   ];
   return [...blog, ...LOCALES.flatMap((locale) =>

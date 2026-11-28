@@ -1,5 +1,6 @@
 import { ArrowRight, Newspaper } from "lucide-react";
-import { BLOG_UI as t, publishedPosts, type CoverIcon } from "@/content/blog";
+import { site } from "@/config/site";
+import { BLOG_BASE, BLOG_UI as t, postPath, publishedPosts, type CoverIcon } from "@/content/blog";
 import { ROUTES } from "@/i18n/config";
 import { PostCard } from "../blog/PostCard";
 import { PostCover } from "../blog/PostCover";
@@ -13,6 +14,38 @@ const TOPIC_ICONS: CoverIcon[] = ["credit", "proposal", "newcomer", "term"];
 export function BlogIndexPage() {
   const posts = publishedPosts();
   const [latest, ...rest] = posts;
+  // One or two cards sit as a pair; three or more fill a three-column grid.
+  const fewer = rest.length < 3;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Blog",
+        "@id": `${site.url}${BLOG_BASE}#blog`,
+        name: `${site.name} blog`,
+        description: t.metaDescription,
+        url: `${site.url}${BLOG_BASE}`,
+        inLanguage: "en-CA",
+        publisher: { "@type": "Organization", "@id": `${site.url}/#organization`, name: site.name, url: site.url },
+        blogPost: posts.map((p) => ({
+          "@type": "BlogPosting",
+          headline: p.en.title,
+          url: `${site.url}${postPath(p.id)}`,
+          datePublished: `${p.published}T12:00:00Z`,
+          dateModified: `${p.updated ?? p.published}T12:00:00Z`,
+          ...(p.coverImage ? { image: `${site.url}${p.coverImage.src}` } : {}),
+        })),
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: site.name, item: site.url },
+          { "@type": "ListItem", position: 2, name: t.breadcrumb, item: `${site.url}${BLOG_BASE}` },
+        ],
+      },
+    ],
+  };
 
   return (
     <>
@@ -27,12 +60,8 @@ export function BlogIndexPage() {
 
           <div className="mt-12 sm:mt-16">
             {latest ? (
-              <>
-                <h2 className="sr-only">{t.latest}</h2>
-                <Reveal>
-                  <PostCard post={latest} featured />
-                </Reveal>
-              </>
+              // Not animated in: it's the first screen's largest image, so it should paint immediately.
+              <PostCard post={latest} featured priority headingLevel="h2" />
             ) : (
               <Reveal className="mx-auto max-w-3xl rounded-[1.75rem] bg-white p-8 text-center shadow-[var(--shadow-float)] ring-1 ring-line sm:p-12">
                 <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-brand-50 text-brand-600">
@@ -58,11 +87,11 @@ export function BlogIndexPage() {
         <section className="bg-white py-16 sm:py-24" aria-labelledby="all-posts">
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
             <h2 id="all-posts" className="text-3xl font-extrabold sm:text-4xl">{t.all}</h2>
-            <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className={`mt-8 grid gap-5 sm:grid-cols-2 ${fewer ? "" : "lg:grid-cols-3"}`}>
               {rest.map((post, i) => (
                 <li key={post.id}>
-                  <Reveal delay={i * 0.05} className="h-full">
-                    <PostCard post={post} />
+                  <Reveal delay={Math.min(i % 3, 2) * 0.05} className="h-full">
+                    <PostCard post={post} layout={fewer ? "pair" : "grid"} />
                   </Reveal>
                 </li>
               ))}
@@ -93,6 +122,7 @@ export function BlogIndexPage() {
       <div className="bg-surface">
         <FinalCta locale="en" />
       </div>
+      {posts.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />}
     </>
   );
 }

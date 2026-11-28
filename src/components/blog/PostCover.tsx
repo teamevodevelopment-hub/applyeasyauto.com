@@ -18,6 +18,7 @@ export function PostCover({
   image,
   size = "card",
   priority = false,
+  sizes,
   className = "",
 }: {
   icon: CoverIcon;
@@ -25,6 +26,8 @@ export function PostCover({
   image?: { src: string; alt: string };
   size?: "card" | "hero";
   priority?: boolean;
+  /** Overrides the default responsive sizes, for layouts where the card is narrower or wider. */
+  sizes?: string;
   className?: string;
 }) {
   const Icon = ICONS[icon];
@@ -37,7 +40,7 @@ export function PostCover({
           alt={hero ? image.alt : ""}
           fill
           priority={priority}
-          sizes={hero ? "(min-width: 1152px) 1088px, 100vw" : "(min-width: 1024px) 560px, 100vw"}
+          sizes={sizes ?? (hero ? "(min-width: 1152px) 1088px, 100vw" : "(min-width: 1024px) 560px, 100vw")}
           className="object-cover"
         />
         {label && (

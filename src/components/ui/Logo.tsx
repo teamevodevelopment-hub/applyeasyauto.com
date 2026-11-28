@@ -58,6 +58,8 @@ export function Logo({
         alt="easyAuto"
         width={1025}
         height={328}
+        // Shown at most 36px tall (about 113px wide), so a 128–256px file is enough on any screen.
+        sizes="120px"
         priority={priority}
         className={className}
       />

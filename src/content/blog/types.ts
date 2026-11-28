@@ -33,6 +33,8 @@ export type Post = {
   cover: CoverIcon;
   /** Optional cover photo, in /public/blog/<id>/. */
   coverImage?: { src: string; alt: string };
+  /** 1200 × 630 JPG for link previews, made from the cover by scripts/blog-images.mjs. */
+  ogImage?: string;
   related: string[];
   en: PostCopy; // the blog is English-only
 };
@@ -85,6 +87,7 @@ export function postFromJson(raw: unknown): Post {
     draft: j.draft,
     cover: j.coverIcon,
     coverImage: j.coverImage && { src: src(j.coverImage.file), alt: j.coverImage.alt },
+    ogImage: j.coverImage && `/blog/${j.id}/og.jpg`,
     related: j.related,
     en: {
       title: j.title,
