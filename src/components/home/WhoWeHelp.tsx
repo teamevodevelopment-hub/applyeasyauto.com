@@ -7,9 +7,9 @@ import { SectionHeading } from "../ui/SectionHeading";
 
 const ITEMS = [
   { query: "?credit=poor", Icon: TrendingUp },
-  { query: "?credit=none", Icon: Sprout },
-  { query: "?credit=none&newcomer=1", Icon: Globe2 },
-  { query: "?credit=proposal", Icon: RotateCcw },
+  { query: "", Icon: Sprout },
+  { query: "", Icon: Globe2 },
+  { query: "", Icon: RotateCcw },
   { query: "?employment=self-employed", Icon: Briefcase },
   { query: "?employment=gig", Icon: Bike },
 ];
@@ -30,7 +30,7 @@ export function WhoWeHelp({ locale }: { locale: Locale }) {
           {ITEMS.map(({ query, Icon }, i) => {
             const item = t.items[i];
             return (
-              <Reveal key={query} delay={(i % 3) * 0.06}>
+              <Reveal key={i} delay={(i % 3) * 0.06}>
                 <Link
                   href={`${ROUTES[locale].apply}${query}`}
                   className="group flex h-full flex-col rounded-[var(--radius-card)] bg-surface p-6 ring-1 ring-line transition-[background-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:bg-white hover:shadow-[var(--shadow-card)] hover:ring-brand-200 sm:p-7"

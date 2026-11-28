@@ -59,7 +59,7 @@ export function Calculator() {
                 options={TIERS.map((t) => t.id)}
                 value={tierId}
                 onChange={setTierId}
-                render={(id) => (id === "proposal" ? dict.credit.proposalShort : dict.credit[id as keyof typeof dict.credit] as string)}
+                render={(id) => dict.credit[id as keyof typeof dict.credit] as string}
               />
             </div>
 

@@ -1,6 +1,6 @@
 # easyAuto website (applyeasyauto.com)
 
-Bilingual (English and Canadian French) lead-generation site for easyAuto car financing: a mobile-first landing page and a conversational application, with vehicle delivery across Ontario and Quebec.
+Bilingual (English and Canadian French) lead-generation site for easyAuto car financing: a mobile-first landing page and a four-step application form, with vehicle delivery across Ontario and Quebec.
 
 - **Stack:** Next.js 16 (App Router), Tailwind CSS 4, Motion for React, Lucide icons, Zod.
 - **English pages:** `/`, `/apply`, `/rates`, `/blog`, `/privacy`, `/terms`.
@@ -24,14 +24,16 @@ Copy `.env.example` to `.env.local` and fill in:
 
 | Variable | What it does |
 | --- | --- |
-| `LEAD_WEBHOOK_URL` | Every completed application is POSTed here as JSON (CRM, Zapier, Make, Google Sheets…). **Without it, leads are accepted but go nowhere.** |
+| `LEAD_WEBHOOK_URL` | Every application is POSTed here as JSON (CRM, Zapier, Make, Google Sheets…), **including unfinished ones**. **Without it, leads are accepted but go nowhere.** |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Turns on address search in the application (Google Maps JavaScript API with **Places API (New)** enabled). Restrict the key to your domains in Google Cloud. Without it, people type their address into plain fields. |
 | `NEXT_PUBLIC_GTM_ID` | Loads Google Tag Manager. |
 
 The site pushes these dataLayer events for Google Ads and Analytics:
 
 - `cta_click` and `hero_vehicle_pick`
 - `apply_start`
-- `apply_step` (one per question, for funnel drop-off)
+- `apply_step` (one per step, for funnel drop-off)
+- `lead_contact_captured` (name, email and phone entered; a good secondary conversion)
 - `lead_submitted` (map this to your Google Ads conversion)
 - `call_click`
 - `video_play` and `video_sound_on` (the How it works video)
@@ -41,6 +43,15 @@ Ad click IDs (`gclid`, `gbraid`, `wbraid`) and UTM tags are captured on landing 
 Every event and every lead carries `locale` (`en` or `fr`). In the lead JSON, `"language": "fr"` means the specialist should call back in French.
 
 For French Google Ads campaigns, use `/fr` and `/fr/demande` as final URLs.
+
+## How applications are recorded
+
+The form records applications **as people fill them in**, so you still get the lead if someone leaves midway:
+- It saves when they move to the next step, about 2.5 seconds after they stop typing, and when they close or leave the tab.
+- Saving starts once a name, email or phone number has been entered. The contact step tells visitors their answers are saved as they go.
+- Every save for one visitor has the same `leadId` (and reference, e.g. `EA-E5C15C`). **Your CRM or automation should create the lead on the first message and update it on later ones, matching on `leadId`.**
+- `stage` is `"partial"` until they submit, then `"complete"`. The complete message also carries the consent record. `stepsCompleted` (0–4) shows how far they got.
+- Only follow up on a partial lead by phone, or by email/text where your CASL basis allows it. The applicant hasn't given the full consent on step 4 yet.
 
 ## Before launch: checklist
 
@@ -96,7 +107,7 @@ The privacy policy and terms, in both languages, are drafts written to PIPEDA an
 - `src/i18n/config.ts` holds the URLs for each page in each language.
 - `src/app/(en)/` holds the English routes and `src/app/fr/` the French routes. Both render the shared page components in `src/components/pages/`.
 
-- `src/components/apply/` holds the conversational application. Question order and logic are in `steps.ts`; the wording is in the dictionaries.
+- `src/components/apply/` holds the application form: `ApplicationForm.tsx` (steps, validation, saving), `Fields.tsx` (inputs) and `AddressField.tsx` (Google address search). The fields on each step and their rules are in `src/lib/application.ts`; the wording is in the dictionaries.
 - `src/lib/application.ts` holds the answer options and the server-side validation schema.
 - `src/components/home/` holds the homepage sections.
 - `src/content/blog/` holds the blog (English only), one file per article. The blog's interface text is in `ui.ts`.

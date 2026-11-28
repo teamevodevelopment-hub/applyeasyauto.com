@@ -26,8 +26,6 @@ export const CREDIT_TIERS: CreditTier[] = [
   { id: "good", label: "Good", range: "660–759", apr: 8.99 },
   { id: "fair", label: "Fair", range: "560–659", apr: 12.99 },
   { id: "poor", label: "Poor", range: "Under 560", apr: 19.99 },
-  { id: "proposal", label: "Consumer proposal or bankruptcy", apr: 24.99 },
-  { id: "none", label: "No credit history", apr: 14.99 },
   { id: "unsure", label: "Not sure", apr: 14.99 },
 ];
 
@@ -126,4 +124,12 @@ export function estimateRange(budgetId: string, tierId: string) {
   const low = roundTo(principalFromPayment(band.low, tier.apr, DEFAULT_TERM), 500);
   const high = roundTo(principalFromPayment(band.high, tier.apr, DEFAULT_TERM), 500);
   return { low, high, apr: tier.apr, months: DEFAULT_TERM, tier, band };
+}
+
+/** Estimated loan range for an exact monthly budget (±10%) and credit tier, over the default term. */
+export function estimateForMonthly(monthly: number, tierId: string) {
+  const tier = tierById(tierId);
+  const low = roundTo(principalFromPayment(monthly * 0.9, tier.apr, DEFAULT_TERM), 500);
+  const high = roundTo(principalFromPayment(monthly * 1.1, tier.apr, DEFAULT_TERM), 500);
+  return { low, high, apr: tier.apr, months: DEFAULT_TERM };
 }
