@@ -17,6 +17,9 @@ const fr: Dictionary = {
     ratesTitle: "Taux de prêt auto à partir de {rate} % (sous réserve d'approbation du crédit)",
     ratesDescription:
       "Taux de crédit à partir de {rate} %, sous réserve d'approbation du crédit. Voyez ce qui détermine votre taux, les prêteurs avec qui nous travaillons et ce qu'un taux coûte vraiment selon la durée. Vérification sans impact, sans obligation.",
+    primeTitle: "Retour au crédit prime : rebâtir votre crédit avec votre prêt auto",
+    primeDescription:
+      "Nos spécialistes en financement ne font pas que vous vendre une auto. Ils vous aident à rebâtir votre crédit vers une cote prime grâce à un prêt conçu pour être remboursé, des conseils clairs et un suivi. Vérification sans impact, sans frais supplémentaires.",
   },
 
   common: {
@@ -30,6 +33,7 @@ const fr: Dictionary = {
     whoWeHelp: "Qui nous aidons",
     calculator: "Calculateur de paiement",
     rates: "Taux",
+    prime: "Crédit prime",
     faq: "FAQ",
     applyNow: "Faire une demande",
     checkMyOptions: "Voir mes options",
@@ -356,6 +360,173 @@ const fr: Dictionary = {
       "Taux de crédit à partir de {rate} %, sous réserve d'approbation du crédit. Ce ne sont pas toutes les personnes qui y sont admissibles. Votre taux dépend de votre historique de crédit, de vos revenus, du véhicule, de la durée et du prêteur. Aucun prêteur au Canada ne peut exiger un taux annuel supérieur à 35 %.",
   },
 
+  prime: {
+    hero: {
+      eyebrow: "Retour au crédit prime",
+      titleA: "Votre auto d'abord.",
+      titleB: "Votre crédit prime ensuite.",
+      body: "Nos spécialistes en financement ne font pas que vous vendre un véhicule. Ils vous aident à faire de votre prêt auto un vrai retour en force pour votre crédit, avec un plan adapté à votre dossier et un suivi jusqu'à ce que votre cote retrouve sa place.",
+      ctaPrimary: "Commencer mon retour",
+      ctaSecondary: "Voir le plan",
+      pills: ["Vérification sans impact", "Sans frais supplémentaires", "Sans obligation"],
+      card: {
+        label: "Votre cote de crédit",
+        start: "Votre point de départ",
+        prime: "Prime",
+        primeRange: "Environ 660+",
+        scaleMin: "300",
+        scaleMax: "900",
+        stepsTitle: "Votre retour, étape par étape",
+        steps: ["Approuvé pour votre auto", "Des paiements à temps bâtissent votre historique", "Un suivi de vos progrès", "Un meilleur taux quand vous y avez droit"],
+        note: "Illustration seulement. Chaque dossier de crédit est différent et aucune cote n'est garantie.",
+      },
+    },
+    contrast: {
+      eyebrow: "Ce qui change",
+      title: "Vous vendre une auto, c'est la partie facile",
+      body: "Un prêt auto est l'un des meilleurs outils pour rebâtir votre crédit, à condition qu'il soit conçu pour réussir. C'est là que nous commençons.",
+      usual: {
+        title: "La façon habituelle",
+        items: [
+          "La vente est la ligne d'arrivée",
+          "Le paiement est le maximum pour lequel vous êtes approuvé",
+          "Personne ne vous explique ce qui nuit à votre cote",
+          "Vous découvrez les meilleurs taux par vous-même, si jamais",
+        ],
+      },
+      ours: {
+        title: "Retour au crédit prime",
+        items: [
+          "La vente est le premier jour de votre plan",
+          "Le paiement est un montant que vous pouvez faire à temps sans difficulté",
+          "Un spécialiste passe votre dossier en revue avec vous et vous dit quoi régler d'abord",
+          "Nous regardons avec vous un meilleur taux à mesure que votre crédit s'améliore",
+        ],
+      },
+    },
+    plan: {
+      eyebrow: "Le plan",
+      title: "Quatre étapes, de l'approbation au crédit prime",
+      body: "Aucun truc, aucun raccourci. Seulement les étapes qui font vraiment bouger une cote de crédit, avec un spécialiste à vos côtés pour chacune.",
+      steps: [
+        { title: "Un regard honnête sur votre dossier", body: "Nous commençons par une vérification de crédit sans impact sur votre cote, puis nous voyons avec vous, en termes simples, ce qui l'aide et ce qui la freine." },
+        { title: "Un prêt conçu pour être remboursé", body: "Nous ajustons la durée, la mise de fonds et le paiement à votre budget et à votre jour de paie. Un paiement fait à temps, chaque fois, en fait plus pour votre crédit que n'importe quelle option." },
+        { title: "Chaque paiement à temps compte", body: "Nous confirmons que votre prêteur déclare vos paiements à Equifax et à TransUnion, pour que chaque mois payé à temps ajoute l'historique positif sur lequel repose une cote prime." },
+        { title: "Un suivi, puis un pas de plus", body: "Nous faisons le point sur vos progrès et sur les habitudes qui font bouger votre cote. Quand votre crédit s'améliore, nous regardons si un refinancement ou un échange vers un meilleur taux est avantageux." },
+      ],
+    },
+    start: {
+      eyebrow: "Votre point de départ",
+      title: "D'où partez-vous?",
+      body: "Choisissez la fourchette la plus proche de votre cote. Vous ne savez pas? Aucun problème : c'est la première chose que nous regarderons ensemble.",
+      primeLine: "Le crédit prime commence autour de 660",
+      focusTitle: "Sur quoi votre plan se concentre",
+      cta: "Obtenir mon plan",
+      options: [
+        {
+          id: "poor",
+          label: "Moins de 560",
+          from: 300,
+          to: 559,
+          title: "Rebâtir les bases",
+          focus: [
+            "Un paiement établi pour que vous puissiez le faire à temps chaque mois",
+            "Un plan pour les comptes en recouvrement ou en souffrance",
+            "Éviter les nouvelles demandes de crédit pendant que votre historique se rebâtit",
+          ],
+        },
+        {
+          id: "fair",
+          label: "560 à 659",
+          from: 560,
+          to: 659,
+          title: "Combler l'écart avec le crédit prime",
+          focus: [
+            "Réduire le solde de vos cartes par rapport à vos limites",
+            "Faire chaque paiement à temps, y compris celui de votre auto",
+            "Vérifier vos dossiers de crédit pour repérer les erreurs qui font baisser votre cote",
+          ],
+        },
+        {
+          id: "good",
+          label: "660+",
+          from: 660,
+          to: 900,
+          title: "Rester prime et payer moins",
+          focus: [
+            "Présenter votre dossier aux programmes prime des prêteurs",
+            "Choisir une durée qui garde votre coût total bas",
+            "Garder une cote solide pour votre prochain gros achat",
+          ],
+        },
+        {
+          id: "unsure",
+          label: "Je ne sais pas",
+          from: 0,
+          to: 0,
+          title: "Partir des faits",
+          focus: [
+            "Une vérification sans impact qui montre où vous en êtes",
+            "Un survol de ce qui figure à votre dossier de crédit",
+            "Un plan adapté à ce que nous trouvons",
+          ],
+        },
+      ],
+    },
+    habits: {
+      eyebrow: "Ce que nous vous enseignons",
+      title: "Les habitudes qui font bouger une cote",
+      body: "Ce sont les comportements que les cotes de crédit récompensent vraiment. Votre spécialiste vous aide à mettre chacun en place.",
+      items: [
+        { title: "Payer à temps, chaque fois", body: "L'historique de paiement compte plus que tout le reste dans votre cote. Des paiements automatiques arrimés à votre jour de paie vous simplifient la vie." },
+        { title: "Garder des soldes bas", body: "N'utiliser qu'une petite part de vos limites de crédit aide votre cote. Rembourser vos cartes est souvent le gain le plus rapide." },
+        { title: "Vérifier vos dossiers de crédit", body: "Equifax et TransUnion vous donnent votre dossier de crédit gratuitement. S'il contient une erreur, vous pouvez la contester auprès d'eux sans frais." },
+        { title: "Demander du crédit avec modération", body: "Chaque demande de crédit complète peut faire baisser légèrement votre cote. Espacez-les et faites-en seulement au besoin." },
+        { title: "Garder vos anciens comptes ouverts", body: "Un historique de crédit plus long aide. À moins qu'un compte vous coûte de l'argent, le garder ouvert joue généralement en votre faveur." },
+        { title: "Ajouter du crédit si votre dossier est mince", body: "Avec peu d'historique, une carte de crédit garantie, peu utilisée et payée au complet, peut enrichir votre dossier en parallèle de votre prêt auto." },
+      ],
+    },
+    promise: {
+      eyebrow: "Franchement",
+      title: "Ce que nous ferons et ne ferons pas",
+      will: {
+        title: "Nous allons",
+        items: [
+          "Vous expliquer votre dossier de crédit en termes simples",
+          "Bâtir votre prêt autour d'un paiement que vous pouvez faire à temps",
+          "Faire le suivi de vos progrès et vous guider sur les bonnes habitudes",
+          "Regarder un meilleur taux avec vous quand votre crédit s'améliore",
+          "Faire tout cela sans frais supplémentaires",
+        ],
+      },
+      wont: {
+        title: "Nous n'allons pas",
+        items: [
+          "Vous facturer des frais pour de l'aide en matière de crédit",
+          "Vous promettre une cote, ni une date pour l'atteindre",
+          "Prétendre pouvoir retirer des renseignements exacts de votre dossier de crédit. Personne ne le peut.",
+          "Vous demander de payer quoi que ce soit d'avance pour des conseils",
+        ],
+      },
+    },
+    faq: {
+      eyebrow: "Questions sur le crédit prime",
+      title: "Votre retour, en réponses",
+      body: "Une question sur votre crédit? Posez-la à votre spécialiste quand vous faites votre demande. C'est gratuit.",
+      cta: "Commencer mon retour →",
+      items: [
+        { q: "Qu'est-ce qu'une cote de crédit prime?", a: "Au Canada, les cotes de crédit vont de 300 à 900. Les prêteurs considèrent généralement une cote d'environ 660 et plus comme prime, mais chaque prêteur fixe son propre seuil. Une cote prime signifie habituellement des taux plus bas et plus de choix." },
+        { q: "Un prêt auto peut-il vraiment aider à rebâtir mon crédit?", a: "Oui. Quand votre prêteur déclare vos paiements aux agences d'évaluation du crédit, chaque paiement fait à temps ajoute un historique positif à votre dossier. L'inverse est aussi vrai : un paiement manqué nuit, c'est pourquoi nous bâtissons votre prêt autour d'un paiement que vous pouvez faire chaque fois." },
+        { q: "Combien de temps faut-il pour retrouver un crédit prime?", a: "Cela dépend de votre point de départ et de votre dossier. Certaines personnes voient des progrès en quelques mois, alors que se rebâtir après une proposition de consommateur ou une faillite prend plus de temps. Nous ne promettons aucun délai, mais nous vous montrons ce qui fait bouger votre cote et sur quoi travailler ensuite." },
+        { q: "Le programme coûte-t-il quelque chose de plus?", a: "Non. Les conseils et le suivi viennent avec le financement obtenu par easyAuto. Il n'y a aucuns frais distincts et nous ne vous demanderons jamais de payer pour des conseils en matière de crédit." },
+        { q: "Pouvez-vous retirer une proposition de consommateur, une faillite ou un recouvrement de mon dossier?", a: "Non, et méfiez-vous de quiconque prétend le pouvoir. Les renseignements exacts restent à votre dossier pendant une période déterminée. Vous pouvez toutefois contester gratuitement les erreurs auprès d'Equifax et de TransUnion, et bâtir un nouvel historique positif pour que les anciens problèmes pèsent moins avec le temps." },
+        { q: "Vérifier mes options nuira-t-il à ma cote?", a: "Non. Nous commençons par une vérification sans impact, qui n'affecte pas votre cote. Une vérification complète n'a lieu que si vous décidez d'aller de l'avant avec un prêteur, et vous le saurez avant." },
+        { q: "Pourrai-je refinancer quand mon crédit s'améliorera?", a: "Souvent, oui, mais cela dépend de votre prêteur, des conditions de votre prêt et des frais de remboursement anticipé, s'il y en a. Quand votre crédit s'améliore, nous faisons le calcul avec vous pour que vous changiez seulement si vous y gagnez." },
+      ],
+    },
+    disclosure:
+      "Le programme Retour au crédit prime consiste en des conseils offerts par les spécialistes en financement d'easyAuto. Ce n'est pas un service d'assainissement du crédit : nous ne facturons aucuns frais pour des conseils en matière de crédit et ne pouvons pas retirer de renseignements exacts de votre dossier de crédit. Les résultats dépendent de votre historique de paiement et de l'ensemble de votre dossier, et aucune cote ni aucun délai n'est garanti. Tout financement est offert sous réserve d'approbation du crédit.",
+  },
 
   final: {
     title: "Découvrez ce à quoi vous êtes admissible en 2 minutes environ.",

@@ -15,6 +15,9 @@ const en = {
     ratesTitle: "Car Loan Rates as Low as {rate}% APR (O.A.C.)",
     ratesDescription:
       "Car loan rates as low as {rate}% APR on approved credit. See what decides your rate, the lenders we work with and what a rate really costs over your term. Soft credit check, no obligation.",
+    primeTitle: "Back to Prime: Rebuild Your Credit With Your Car Loan",
+    primeDescription:
+      "Our finance specialists don't just sell you a car. They help you rebuild your credit toward a prime score with a loan built to be paid, plain-language coaching and check-ins. Soft credit check, no extra cost.",
   },
 
   common: {
@@ -28,6 +31,7 @@ const en = {
     whoWeHelp: "Who we help",
     calculator: "Payment calculator",
     rates: "Rates",
+    prime: "Back to Prime",
     faq: "FAQ",
     applyNow: "Apply now",
     checkMyOptions: "Check my options",
@@ -354,6 +358,173 @@ const en = {
       "Rates as low as {rate}% APR on approved credit (O.A.C.). Not all applicants qualify. Your rate depends on your credit history, income, the vehicle, the term and the lender. No lender in Canada may charge more than 35% APR.",
   },
 
+  prime: {
+    hero: {
+      eyebrow: "Back to Prime",
+      titleA: "Get the car.",
+      titleB: "Get back to prime.",
+      body: "Our finance specialists don't just sell you a vehicle. They help you turn your car loan into a credit comeback, with a plan built around your file and support until your score is back where it belongs.",
+      ctaPrimary: "Start my comeback",
+      ctaSecondary: "See the plan",
+      pills: ["Soft credit check", "No extra cost", "No obligation"],
+      card: {
+        label: "Your credit score",
+        start: "Where you start",
+        prime: "Prime",
+        primeRange: "About 660+",
+        scaleMin: "300",
+        scaleMax: "900",
+        stepsTitle: "Your comeback, step by step",
+        steps: ["Approved for your car", "On-time payments build your history", "Check-ins on your progress", "A better rate when you qualify"],
+        note: "Illustration only. Every credit file is different, and no score is guaranteed.",
+      },
+    },
+    contrast: {
+      eyebrow: "Why it's different",
+      title: "Selling you a car is the easy part",
+      body: "A car loan is one of the strongest tools you have to rebuild credit, as long as it's set up to succeed. That's where we start.",
+      usual: {
+        title: "The usual way",
+        items: [
+          "The sale is the finish line",
+          "The payment is whatever you can be approved for",
+          "No one explains what's holding your score back",
+          "You find out about better rates on your own, if ever",
+        ],
+      },
+      ours: {
+        title: "Back to Prime",
+        items: [
+          "The sale is day one of your plan",
+          "The payment is one you can comfortably make on time",
+          "A specialist walks you through your file and what to fix first",
+          "We look at a better rate with you as your credit improves",
+        ],
+      },
+    },
+    plan: {
+      eyebrow: "The plan",
+      title: "Four steps from approved to prime",
+      body: "No tricks and no shortcuts. Just the steps that actually move a credit score, with a specialist beside you for each one.",
+      steps: [
+        { title: "An honest look at your file", body: "We start with a soft credit check that doesn't affect your score, then go through what's helping it and what's holding it back, in plain language." },
+        { title: "A loan built to be paid", body: "We shape the term, down payment and payment around your budget and your payday. A payment you make on time, every time, does more for your credit than any upgrade." },
+        { title: "Every on-time payment counts", body: "We confirm your lender reports your payments to Equifax and TransUnion, so each month on time adds the positive history a prime score is built on." },
+        { title: "Check in, then move up", body: "We check in on your progress and the habits that move your score. When your credit improves, we look at whether refinancing or trading into a better rate makes sense." },
+      ],
+    },
+    start: {
+      eyebrow: "Your starting point",
+      title: "Where are you starting from?",
+      body: "Pick the range closest to your score. Not sure? That's fine. It's the first thing we'll look at together.",
+      primeLine: "Prime starts around 660",
+      focusTitle: "What your plan focuses on",
+      cta: "Get my plan",
+      options: [
+        {
+          id: "poor",
+          label: "Under 560",
+          from: 300,
+          to: 559,
+          title: "Rebuild the foundation",
+          focus: [
+            "A payment sized so you can make it on time every month",
+            "A plan for collections or past-due accounts",
+            "Holding off on new credit applications while your history rebuilds",
+          ],
+        },
+        {
+          id: "fair",
+          label: "560–659",
+          from: 560,
+          to: 659,
+          title: "Close the gap to prime",
+          focus: [
+            "Bringing card balances down compared with your limits",
+            "Keeping every payment on time, your car loan included",
+            "Checking your credit reports for errors that drag your score down",
+          ],
+        },
+        {
+          id: "good",
+          label: "660+",
+          from: 660,
+          to: 900,
+          title: "Stay prime and pay less",
+          focus: [
+            "Matching your file with lenders' prime programs",
+            "Choosing a term that keeps your total cost down",
+            "Keeping your score strong for your next big purchase",
+          ],
+        },
+        {
+          id: "unsure",
+          label: "Not sure",
+          from: 0,
+          to: 0,
+          title: "Start with the facts",
+          focus: [
+            "A soft check that shows where you stand, with no impact on your score",
+            "A walk-through of what's on your credit report",
+            "A plan matched to what we find",
+          ],
+        },
+      ],
+    },
+    habits: {
+      eyebrow: "What we coach",
+      title: "The habits that move a score",
+      body: "These are the things credit scores actually reward. Your specialist helps you put each one in place.",
+      items: [
+        { title: "Pay on time, every time", body: "Payment history counts more than anything else in your score. Automatic payments timed to your payday make it easy." },
+        { title: "Keep balances low", body: "Using only a small share of your credit limits helps your score. Paying cards down is often the quickest lift." },
+        { title: "Check your credit reports", body: "Equifax and TransUnion give you your credit report for free. If something is wrong, you can dispute it with them at no cost." },
+        { title: "Apply for credit sparingly", body: "Each full credit application can dip your score a little. Space them out and apply only when you need to." },
+        { title: "Keep older accounts open", body: "A longer credit history helps. Unless an account costs you money, keeping it open usually works in your favour." },
+        { title: "Add credit if your file is thin", body: "With little history, a secured credit card used lightly and paid in full can grow your file alongside your car loan." },
+      ],
+    },
+    promise: {
+      eyebrow: "Straight answers",
+      title: "What we will and won't do",
+      will: {
+        title: "We will",
+        items: [
+          "Explain your credit file in plain language",
+          "Build your loan around a payment you can make on time",
+          "Check in on your progress and coach the habits that matter",
+          "Look at a better rate with you when your credit improves",
+          "Do all of this at no extra cost",
+        ],
+      },
+      wont: {
+        title: "We won't",
+        items: [
+          "Charge you a fee for credit help",
+          "Promise a score, or a date you'll reach it",
+          "Claim we can remove accurate information from your credit report. No one can.",
+          "Ask you to pay anything up front for advice",
+        ],
+      },
+    },
+    faq: {
+      eyebrow: "Back to Prime questions",
+      title: "Your comeback, answered",
+      body: "Have a question about your credit? Ask your specialist when you apply. It's free.",
+      cta: "Start my comeback →",
+      items: [
+        { q: "What is a prime credit score?", a: "In Canada, credit scores run from 300 to 900. Lenders generally treat scores of about 660 and up as prime, though each lender sets its own line. A prime score usually means lower rates and more choice." },
+        { q: "Can a car loan really help rebuild my credit?", a: "It can. When your lender reports to the credit bureaus, each on-time payment adds positive history to your file. It works both ways: a missed payment hurts, which is why we build your loan around a payment you can make every time." },
+        { q: "How long does it take to get back to prime?", a: "It depends on where you start and what's on your file. Some people see progress within months, while rebuilding after a consumer proposal or bankruptcy takes longer. We won't promise a timeline, but we'll show you what's moving your score and what to work on next." },
+        { q: "Does Back to Prime cost extra?", a: "No. The coaching and check-ins come with financing through easyAuto. There's no separate fee, and we'll never ask you to pay for credit advice." },
+        { q: "Can you remove a consumer proposal, bankruptcy or collection from my report?", a: "No, and be wary of anyone who says they can. Accurate information stays on your report for a set period. What you can do is dispute errors for free with Equifax and TransUnion, and build new positive history so older problems weigh less over time." },
+        { q: "Will checking my options hurt my score?", a: "No. We start with a soft credit check, which doesn't affect your score. A full credit check only happens if you decide to move forward with a lender, and you'll know before it does." },
+        { q: "Can I refinance once my credit improves?", a: "Often, yes, but it depends on your lender, your loan's terms and any prepayment conditions. When your credit improves, we'll go through the numbers with you, so you only switch if it saves you money." },
+      ],
+    },
+    disclosure:
+      "Back to Prime is guidance from easyAuto financing specialists. It is not a credit repair service: we do not charge for credit advice and cannot remove accurate information from your credit report. Results depend on your payment history and your full credit file, and no score or timeline is guaranteed. All financing is subject to credit approval (OAC).",
+  },
 
   final: {
     title: "See what you qualify for in about 2 minutes.",

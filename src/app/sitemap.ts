@@ -3,7 +3,7 @@ import { site } from "@/config/site";
 import { BLOG_BASE, postPath, publishedPosts } from "@/content/blog";
 import { LOCALES, ROUTES, type PageKey } from "@/i18n/config";
 
-const PRIORITY: Record<PageKey, number> = { home: 1, apply: 0.9, rates: 0.8, privacy: 0.3, terms: 0.3 };
+const PRIORITY: Record<PageKey, number> = { home: 1, apply: 0.9, rates: 0.8, privacy: 0.3, terms: 0.3, prime: 0.8 };
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const pages = Object.keys(ROUTES.en) as PageKey[];

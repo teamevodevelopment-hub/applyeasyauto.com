@@ -39,6 +39,7 @@ export function pageMetadata(locale: Locale, page: PageKey): Metadata {
     rates: fmt(t.meta.ratesTitle, rate),
     privacy: t.meta.privacyTitle,
     terms: t.meta.termsTitle,
+    prime: t.meta.primeTitle,
   };
   const descriptions: Record<PageKey, string> = {
     home: t.meta.description,
@@ -46,6 +47,7 @@ export function pageMetadata(locale: Locale, page: PageKey): Metadata {
     rates: fmt(t.meta.ratesDescription, rate),
     privacy: t.meta.description,
     terms: t.meta.description,
+    prime: t.meta.primeDescription,
   };
   const title = titles[page];
   return {

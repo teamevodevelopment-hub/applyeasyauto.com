@@ -188,3 +188,14 @@
   from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: none; }
 }
+
+/* Back to Prime gauge: the needle swings from "where you start" into the prime zone. */
+@keyframes prime-needle {
+  from { rotate: -40deg; }
+}
+.prime-needle {
+  transform-box: view-box;
+  transform-origin: 130px 130px;
+  rotate: 32deg;
+  animation: prime-needle 2.4s cubic-bezier(0.16, 1, 0.3, 1) 0.5s both;
+}
