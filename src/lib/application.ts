@@ -97,6 +97,7 @@ const meta = {
   locale: z.enum(["en", "fr"]).default("en"),
   company: z.string().max(0).optional(), // honeypot: must stay empty
   attribution: z.record(z.string(), z.string().max(300)).optional(),
+  phoneToken: z.string().max(200).optional(), // proof the phone passed the text-code check
 };
 
 /** A finished application: every field valid, both consents given. */
@@ -121,7 +122,9 @@ export const leadSchema = z
 export const draftSchema = z.object({
   ...Object.fromEntries(Object.entries(fields).map(([k, s]) => [k, (s as z.ZodType).optional().catch(undefined)])),
   ...meta,
-}) as unknown as z.ZodType<Partial<z.infer<z.ZodObject<typeof fields>>> & { locale: "en" | "fr"; company?: string; attribution?: Record<string, string> }>;
+}) as unknown as z.ZodType<
+  Partial<z.infer<z.ZodObject<typeof fields>>> & { locale: "en" | "fr"; company?: string; attribution?: Record<string, string>; phoneToken?: string }
+>;
 
 export const leadRequestSchema = z.object({
   leadId: z.string().uuid(),
@@ -133,4 +136,10 @@ export const leadRequestSchema = z.object({
 export type Lead = z.infer<typeof leadSchema>;
 export type Draft = z.infer<typeof draftSchema>;
 /** Form state: everything as the visitor typed it (strings), plus consents. */
-export type Answers = Partial<Record<FieldName, string>> & { consent?: boolean; marketingConsent?: boolean };
+export type Answers = Partial<Record<FieldName, string>> & {
+  consent?: boolean;
+  marketingConsent?: boolean;
+  /** Signed proof from /api/verify, and the number (digits) it was issued for. */
+  phoneToken?: string;
+  verifiedPhone?: string;
+};

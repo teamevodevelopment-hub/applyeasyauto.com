@@ -34,6 +34,7 @@ import {
   VEHICLE_IDS,
   ageOn,
   formatPhone,
+  phoneDigits,
   type Answers,
   type FieldName,
 } from "@/lib/application";
@@ -45,15 +46,23 @@ import { Logo } from "../ui/Logo";
 import { AddressField, type Address } from "./AddressField";
 import { ChoiceTiles } from "./ChoiceTiles";
 import { ThankYouVideo } from "./ThankYouVideo";
-import { MoneyInput, SelectGroup, TextInput } from "./Fields";
+import { FieldError, MoneyInput, SelectGroup, TextInput, inputClass } from "./Fields";
 
 const STORE_KEY = "ea-application-v3";
 const AUTOSAVE_MS = 2500;
 /** Pause after a tap so the visitor sees their choice before the next question. */
 const PICK_DELAY_MS = 260;
+/** Seconds before "Text me a new code" can be tapped again. */
+const RESEND_S = 30;
+/** A texted code stays valid this long, so going Back and forward doesn't text again. */
+const CODE_LIFE_MS = 9 * 60 * 1000;
+/** Current time, for event handlers (kept out of render). */
+const clock = () => Date.now();
 
 /** The four sections the CRM knows about (partial saves report how many are done). */
 const SECTION_NAMES = ["vehicle", "contact", "home", "income"];
+
+type Ctx = { phoneCheck: boolean };
 
 /** One question per screen, in order. `when` hides a question that doesn't apply. */
 const QUESTIONS = [
@@ -63,6 +72,8 @@ const QUESTIONS = [
   { id: "name", section: 1, fields: ["firstName", "lastName"] },
   { id: "email", section: 1, fields: ["email"] },
   { id: "phone", section: 1, fields: ["phone"] },
+  // The texted code, when Twilio is set up and this number isn't verified yet.
+  { id: "phoneCode", section: 1, fields: [], when: (a: Answers, c: Ctx) => c.phoneCheck && phoneDigits(a.phone ?? "") !== a.verifiedPhone },
   { id: "address", section: 2, fields: ["street", "unit", "city", "province", "postalCode", "placeId"] },
   { id: "housing", section: 2, fields: ["housing"] },
   { id: "housingCost", section: 2, fields: ["housingCost"] },
@@ -73,12 +84,17 @@ const QUESTIONS = [
   { id: "employmentTime", section: 3, fields: ["employmentYears", "employmentMonths"] },
   { id: "income", section: 3, fields: ["income"] },
   { id: "consent", section: 3, fields: [] },
-] as const satisfies readonly { id: string; section: number; fields: readonly FieldName[]; when?: (a: Answers) => boolean }[];
+] as const satisfies readonly { id: string; section: number; fields: readonly FieldName[]; when?: (a: Answers, c: Ctx) => boolean }[];
 
 type Question = (typeof QUESTIONS)[number];
 type QId = Question["id"];
 
-const visibleFor = (a: Answers): Question[] => QUESTIONS.filter((q) => !("when" in q) || q.when(a));
+const visibleFor = (a: Answers, c: Ctx): Question[] => QUESTIONS.filter((q) => !("when" in q) || q.when(a, c));
+/** The first question after `id` (in the full order) that applies, even if `id` itself no longer does. */
+const nextAfter = (id: QId, a: Answers, c: Ctx): Question | undefined => {
+  const from = QUESTIONS.findIndex((q) => q.id === id);
+  return visibleFor(a, c).find((q) => QUESTIONS.findIndex((x) => x.id === q.id) > from);
+};
 const questionFor = (field: FieldName): QId => (QUESTIONS.find((q) => (q.fields as readonly string[]).includes(field)) ?? QUESTIONS[0]).id;
 
 type ErrorKey = FieldName | "address" | "residence" | "employmentTime" | "consent";
@@ -146,7 +162,7 @@ function initialState(params: URLSearchParams): Saved {
 
 const dobString = (d: Dob) => (d.y && d.m && d.d ? `${d.y}-${d.m.padStart(2, "0")}-${d.d.padStart(2, "0")}` : "");
 
-export function ApplicationForm() {
+export function ApplicationForm({ phoneCheck = false }: { phoneCheck?: boolean }) {
   const locale = useLocale();
   const dict = useDict();
   const t = dict.apply;
@@ -170,8 +186,16 @@ export function ApplicationForm() {
   const lastSent = useRef("");
   const pickTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const moved = useRef(false);
+  // Text-code check
+  const ctx: Ctx = { phoneCheck };
+  const [otp, setOtp] = useState("");
+  const [otpBusy, setOtpBusy] = useState<"sending" | "checking" | null>(null);
+  const [otpError, setOtpError] = useState("");
+  const [sentAt, setSentAt] = useState<number | null>(null);
+  const [now, setNow] = useState(clock);
+  const sentTo = useRef("");
 
-  const visible = visibleFor(answers);
+  const visible = visibleFor(answers, ctx);
   // A question can disappear (e.g. "Where do you work?" after changing income type): land on the next one.
   const index = (() => {
     const i = visible.findIndex((q) => q.id === current);
@@ -332,19 +356,84 @@ export function ApplicationForm() {
 
   /** Move past `from`, given the answers as they now stand. */
   const advance = (from: Question, a: Answers) => {
-    const list = visibleFor(a);
-    const next = list[list.findIndex((q) => q.id === from.id) + 1];
+    const next = nextAfter(from.id, a, ctx);
     if (!next) return;
-    track("apply_question", { question: from.id, index: list.findIndex((q) => q.id === from.id) + 1, locale });
+    track("apply_question", { question: from.id, index: QUESTIONS.findIndex((q) => q.id === from.id) + 1, locale });
     if (next.section > from.section) {
       track("apply_step", { step: SECTION_NAMES[from.section], index: from.section + 1, locale });
       send(next.section);
     }
     if (from.id === "phone") track("lead_contact_captured", { locale });
+    if (next.id === "phoneCode") {
+      const digits = phoneDigits(a.phone ?? "");
+      // Text a code, unless one went to this number moments ago and is still good.
+      if (sentTo.current !== digits || !sentAt || clock() - sentAt > CODE_LIFE_MS) void sendCode(digits);
+    }
     goTo(next.id, "forward");
   };
 
+  // ---------- Text-code check ----------
+  const verifyMsg = (error: string) => (t.verify.errors as Record<string, string>)[error] ?? t.verify.errors.generic;
+  const callVerify = (payload: Record<string, string>) =>
+    fetch("/api/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ leadId, locale, ...payload }) })
+      .then((r) => r.json())
+      .catch(() => ({ ok: false, error: "generic" }));
+
+  /** The number is done: verified, or texts were unavailable (the lead goes through marked unverified). */
+  const passPhone = (token: string | undefined, digits: string) => {
+    const patch = { phoneToken: token, verifiedPhone: digits };
+    set(patch);
+    setOtp("");
+    advance(QUESTIONS.find((q) => q.id === "phoneCode")!, { ...full(), ...patch });
+  };
+
+  async function sendCode(digits: string) {
+    setOtpBusy("sending");
+    setOtpError("");
+    setOtp("");
+    const json = await callVerify({ action: "send", phone: digits });
+    setOtpBusy(null);
+    if (json.ok) {
+      sentTo.current = digits;
+      const at = clock();
+      setSentAt(at);
+      setNow(at);
+      track("phone_code_sent", { locale });
+      return;
+    }
+    if (json.error === "unavailable" || json.error === "disabled") return passPhone(json.token, digits);
+    setOtpError(verifyMsg(json.error));
+    track("phone_code_failed", { reason: json.error, step: "send", locale });
+  }
+
+  async function checkOtp(code: string) {
+    const digits = phoneDigits(answers.phone ?? "");
+    if (!/^\d{6}$/.test(code)) return setOtpError(t.verify.errors.wrong);
+    setOtpBusy("checking");
+    setOtpError("");
+    const json = await callVerify({ action: "check", phone: digits, code });
+    setOtpBusy(null);
+    if (json.ok && json.token) {
+      track("phone_verified", { locale });
+      return passPhone(json.token, digits);
+    }
+    if (json.error === "unavailable" || json.error === "disabled") return passPhone(json.token, digits);
+    setOtp("");
+    setOtpError(verifyMsg(json.error));
+    track("phone_code_failed", { reason: json.error, step: "check", locale });
+    requestAnimationFrame(() => cardRef.current?.querySelector<HTMLInputElement>("#otp")?.focus());
+  }
+
+  // Count down to "Text me a new code".
+  useEffect(() => {
+    if (question.id !== "phoneCode" || !sentAt) return;
+    const id = setInterval(() => setNow(clock()), 1000);
+    return () => clearInterval(id);
+  }, [question.id, sentAt]);
+  const wait = sentAt ? Math.min(RESEND_S, Math.max(0, RESEND_S - Math.floor((now - sentAt) / 1000))) : 0;
+
   const next = () => {
+    if (question.id === "phoneCode") return void checkOtp(otp);
     const e = validate(question.id);
     if (Object.keys(e).length) return showErrors(e);
     advance(question, full());
@@ -381,6 +470,13 @@ export function ApplicationForm() {
         }),
       });
       const json = await res.json().catch(() => ({}));
+      if (res.status === 422 && json.fields?.phone === "verify") {
+        // The phone check is missing or out of date: text a fresh code.
+        set({ phoneToken: undefined, verifiedPhone: undefined });
+        goTo("phoneCode", "back");
+        void sendCode(phoneDigits(answers.phone ?? ""));
+        return;
+      }
       if (res.status === 422 && json.fields) {
         // Take them back to the first question with a problem.
         const keys = Object.keys(json.fields) as FieldName[];
@@ -535,7 +631,7 @@ export function ApplicationForm() {
                 <h1 id="question-title" tabIndex={-1} className="text-[1.65rem] leading-tight font-extrabold outline-none sm:text-[2.1rem]">
                   {title}
                 </h1>
-                <p className="mt-2 text-[15.5px] leading-relaxed text-body">{copy.help}</p>
+                <p className="mt-2 text-[15.5px] leading-relaxed text-body">{fmt(copy.help, { name, phone: answers.phone ?? "" })}</p>
 
                 {summary && (
                   <p role="alert" className="mt-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-[15px] font-medium text-red-700">
@@ -627,6 +723,49 @@ export function ApplicationForm() {
                         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden /> {t.saveNote}
                       </p>
                     </>
+                  )}
+
+                  {question.id === "phoneCode" && (
+                    <div>
+                      <label htmlFor="otp" className="mb-1.5 block text-[15px] font-semibold text-ink">
+                        {t.verify.label}
+                      </label>
+                      <input
+                        id="otp"
+                        name="otp"
+                        autoComplete="one-time-code"
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={otp}
+                        readOnly={otpBusy === "checking"}
+                        onChange={(e) => {
+                          const v = e.target.value.replace(/\D/g, "").slice(0, 6);
+                          setOtp(v);
+                          setOtpError("");
+                          if (v.length === 6) void checkOtp(v);
+                        }}
+                        aria-invalid={Boolean(otpError) || undefined}
+                        aria-describedby={otpError ? "otp-err" : undefined}
+                        className={`${inputClass(Boolean(otpError))} h-14 max-w-60 text-center font-display text-2xl font-bold tracking-[0.45em] tabular-nums`}
+                      />
+                      <FieldError id="otp-err" message={otpError} />
+                      <p role="status" className="mt-2 min-h-5 text-[14px] text-muted">
+                        {otpBusy === "sending" ? t.verify.sending : otpBusy === "checking" ? t.verify.checking : ""}
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-[15px] font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => void sendCode(phoneDigits(answers.phone ?? ""))}
+                          disabled={wait > 0 || otpBusy !== null}
+                          className="text-brand-700 hover:text-brand-800 disabled:cursor-default disabled:text-muted"
+                        >
+                          {wait > 0 ? fmt(t.verify.resendIn, { s: wait }) : t.verify.resend}
+                        </button>
+                        <button type="button" onClick={back} className="text-brand-700 hover:text-brand-800">
+                          {t.verify.change}
+                        </button>
+                      </div>
+                    </div>
                   )}
 
                   {question.id === "address" && (

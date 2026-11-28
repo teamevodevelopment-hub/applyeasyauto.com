@@ -1,5 +1,6 @@
-import { draftSchema, leadRequestSchema, leadSchema, type Draft } from "@/lib/application";
+import { draftSchema, leadRequestSchema, leadSchema, phoneDigits, type Draft } from "@/lib/application";
 import { estimateForMonthly } from "@/lib/finance";
+import { phoneCheckEnabled, readToken } from "@/lib/phone-verify";
 
 /**
  * Receives applications, including unfinished ones.
@@ -9,9 +10,19 @@ import { estimateForMonthly } from "@/lib/finance";
  * LEAD_WEBHOOK_URL, so your CRM should create or update the record by `leadId`.
  * A partial application is only forwarded once it has a name, email or phone.
  * Personal details are never written to logs.
+ *
+ * When the text-code check is on (Twilio set up), a finished application needs
+ * proof the phone was checked. `phoneVerified` tells the CRM the result:
+ * true (code entered), false (not yet, or texts were unavailable), null (check is off).
  */
 
 const referenceFor = (leadId: string) => "EA-" + leadId.replace(/-/g, "").slice(0, 6).toUpperCase();
+
+/** true = code entered, false = not checked (or texts were down), null = the check is off. */
+function phoneVerified(d: Draft, leadId: string): boolean | null {
+  if (!phoneCheckEnabled()) return null;
+  return d.phone ? readToken(d.phoneToken, leadId, phoneDigits(d.phone)) === "verified" : false;
+}
 
 function payloadFor(d: Draft, meta: { leadId: string; stage: "partial" | "complete"; step: number; request: Request }) {
   const estimate = d.budget && d.credit ? estimateForMonthly(d.budget, d.credit) : null;
@@ -28,6 +39,7 @@ function payloadFor(d: Draft, meta: { leadId: string; stage: "partial" | "comple
       lastName: d.lastName ?? null,
       email: d.email ?? null,
       phone: d.phone ?? null,
+      phoneVerified: phoneVerified(d, meta.leadId),
       dateOfBirth: d.dateOfBirth ?? null,
     },
     address: {
@@ -105,6 +117,10 @@ export async function POST(request: Request) {
   }
   const lead = parsed.data;
   if (lead.company) return Response.json({ ok: true, reference, estimate: null }); // bot: pretend success, store nothing
+  // With the text-code check on, the phone must have been checked (or texts were down).
+  if (phoneCheckEnabled() && !readToken(lead.phoneToken, leadId, phoneDigits(lead.phone))) {
+    return Response.json({ ok: false, error: "Phone not verified", fields: { phone: "verify" } }, { status: 422 });
+  }
 
   const payload = {
     ...payloadFor(lead, { leadId, stage, step: 4, request }),

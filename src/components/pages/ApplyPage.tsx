@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { phoneCheckEnabled } from "@/lib/phone-verify";
 import { ApplicationForm } from "../apply/ApplicationForm";
 
 function Loading() {
@@ -14,11 +15,14 @@ function Loading() {
   );
 }
 
-/** The application is prerendered; URL pre-fills (?vehicle=, ?credit=…) and saved progress are read in the browser. */
+/**
+ * The application is prerendered; URL pre-fills (?vehicle=, ?credit=…) and saved progress are read in the browser.
+ * The text-code check on the phone shows only when Twilio is set up (redeploy after adding its keys).
+ */
 export function ApplyPage() {
   return (
     <Suspense fallback={<Loading />}>
-      <ApplicationForm />
+      <ApplicationForm phoneCheck={phoneCheckEnabled()} />
     </Suspense>
   );
 }
