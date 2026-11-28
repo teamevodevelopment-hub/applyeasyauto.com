@@ -14,7 +14,7 @@ export function PostCard({ post, featured = false }: { post: Post; featured?: bo
         featured ? "lg:grid-cols-[1.1fr_1fr]" : "grid-rows-[auto_1fr]"
       }`}
     >
-      <PostCover icon={post.cover} label={c.category} className={featured ? "lg:aspect-auto lg:h-full" : ""} />
+      <PostCover icon={post.cover} image={post.coverImage} label={c.category} className={featured ? "lg:aspect-auto lg:h-full" : ""} />
       <div className={`flex flex-col ${featured ? "p-6 sm:p-9" : "p-6"}`}>
         <p className="text-[13px] font-semibold text-muted">
           {formatDate(post.published)} · {fmt(t.minRead, { n: readingMinutes(post) })}

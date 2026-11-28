@@ -1,4 +1,5 @@
 import { ArrowRight, Lightbulb } from "lucide-react";
+import Image from "next/image";
 import { BLOG_UI as t, type Block } from "@/content/blog";
 import { ROUTES } from "@/i18n/config";
 import { ButtonLink } from "../ui/Button";
@@ -68,6 +69,15 @@ export function ArticleBody({ blocks }: { blocks: Block[] }) {
                   </tbody>
                 </table>
               </div>
+            );
+          case "image":
+            return (
+              <figure key={i} className="my-10">
+                <div className="relative aspect-[3/2] overflow-hidden rounded-2xl bg-surface ring-1 ring-line">
+                  <Image src={b.src} alt={b.alt} fill sizes="(min-width: 768px) 704px, 100vw" className="object-cover" />
+                </div>
+                {b.caption && <figcaption className="mt-3 text-[14px] leading-relaxed text-muted">{b.caption}</figcaption>}
+              </figure>
             );
           case "cta":
             return (

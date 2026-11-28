@@ -2,14 +2,21 @@ import { badCredit } from "./bad-credit";
 import { consumerProposal } from "./consumer-proposal";
 import { newcomer } from "./newcomer";
 import { BLOG_SLUGS } from "./slugs";
-import type { Post } from "./types";
+import { postFromJson, type Post } from "./types";
 
 export { BLOG_BASE, BLOG_SLUGS, postPath } from "./slugs";
 export { BLOG_UI } from "./ui";
 export type { Block, CoverIcon, Post, PostCopy } from "./types";
 
-/** Every article, newest first. Add new ones here and in slugs.ts. */
-const ALL: Post[] = [badCredit, consumerProposal, newcomer].sort((a, b) => b.published.localeCompare(a.published));
+/**
+ * Articles written with ChatGPT (docs/chatgpt-blog-prompt.md) live in ./posts/<id>.json,
+ * with their images in /public/blog/<id>/. To add one: save the JSON there, import it
+ * below, add it to JSON_POSTS, and add its slug to slugs.ts.
+ */
+const JSON_POSTS: unknown[] = [];
+
+/** Every article, newest first. */
+const ALL: Post[] = [badCredit, consumerProposal, newcomer, ...JSON_POSTS.map(postFromJson)].sort((a, b) => b.published.localeCompare(a.published));
 
 export const allPosts = () => ALL;
 export const publishedPosts = () => ALL.filter((p) => !p.draft);

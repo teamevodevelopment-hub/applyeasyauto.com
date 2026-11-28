@@ -1,4 +1,5 @@
 import { CalendarRange, Plane, RefreshCcw, TrendingUp, type LucideIcon } from "lucide-react";
+import Image from "next/image";
 import type { CoverIcon } from "@/content/blog";
 
 const ICONS: Record<CoverIcon, LucideIcon> = { credit: TrendingUp, proposal: RefreshCcw, newcomer: Plane, term: CalendarRange };
@@ -10,10 +11,43 @@ const GLOW: Record<CoverIcon, string> = {
   term: "radial-gradient(60% 80% at 90% 90%, rgb(74 131 222 / 0.5), transparent 70%), radial-gradient(40% 50% at 10% 10%, rgb(31 95 196 / 0.4), transparent 70%)",
 };
 
-/** Designed cover for an article: no stock photo, just the topic's mark on the brand navy. */
-export function PostCover({ icon, label, size = "card", className = "" }: { icon: CoverIcon; label?: string; size?: "card" | "hero"; className?: string }) {
+/** Cover for an article: its photo when it has one, otherwise the topic's mark on the brand navy. */
+export function PostCover({
+  icon,
+  label,
+  image,
+  size = "card",
+  priority = false,
+  className = "",
+}: {
+  icon: CoverIcon;
+  label?: string;
+  image?: { src: string; alt: string };
+  size?: "card" | "hero";
+  priority?: boolean;
+  className?: string;
+}) {
   const Icon = ICONS[icon];
   const hero = size === "hero";
+  if (image) {
+    return (
+      <div className={`relative isolate overflow-hidden bg-navy-950 ${hero ? "aspect-[4/3] rounded-[1.5rem] sm:aspect-[16/7] sm:rounded-[1.75rem]" : "aspect-[16/9]"} ${className}`}>
+        <Image
+          src={image.src}
+          alt={hero ? image.alt : ""}
+          fill
+          priority={priority}
+          sizes={hero ? "(min-width: 1152px) 1088px, 100vw" : "(min-width: 1024px) 560px, 100vw"}
+          className="object-cover"
+        />
+        {label && (
+          <span className={`absolute rounded-full bg-navy-950/60 font-semibold text-white ring-1 ring-white/20 backdrop-blur ${hero ? "top-7 left-7 px-3.5 py-1.5 text-sm sm:top-10 sm:left-10" : "top-5 left-5 px-2.5 py-1 text-[12px]"}`}>
+            {label}
+          </span>
+        )}
+      </div>
+    );
+  }
   return (
     <div
       className={`relative isolate overflow-hidden bg-navy-950 ${hero ? "aspect-[4/3] rounded-[1.5rem] sm:aspect-[16/7] sm:rounded-[1.75rem]" : "aspect-[16/9]"} ${className}`}

@@ -32,6 +32,7 @@ export function BlogPostPage({ slug }: { slug: string }) {
       datePublished: post.published,
       dateModified: post.updated ?? post.published,
       mainEntityOfPage: url,
+      ...(post.coverImage ? { image: `${site.url}${post.coverImage.src}` } : {}),
       author: { "@type": "Organization", name: site.name, url: site.url },
       publisher: { "@type": "Organization", name: site.name, logo: { "@type": "ImageObject", url: `${site.url}/brand/easyauto-logo.png` } },
     },
@@ -80,7 +81,7 @@ export function BlogPostPage({ slug }: { slug: string }) {
 
       <div className="bg-white pb-16 sm:pb-24">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <PostCover icon={post.cover} label={c.category} size="hero" className="-mt-2 sm:mt-0" />
+          <PostCover icon={post.cover} image={post.coverImage} label={c.category} size="hero" priority className="-mt-2 sm:mt-0" />
 
           <div className="mt-12 grid gap-12 lg:mt-16 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-16">
             <article className="min-w-0 max-w-[44rem]">
