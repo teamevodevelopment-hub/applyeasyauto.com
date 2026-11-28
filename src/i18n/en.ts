@@ -500,15 +500,12 @@ const en = {
     result: {
       done: "Thank you, {name}. Your application is in.",
       received: "Application received",
-      estimateLabel: "Estimated loan amount based on your budget",
-      estimateNote: "Estimate at an example rate of {apr}% APR over {months} months. Not an offer of credit; your specialist confirms real numbers with lenders, on approved credit.",
       nextTitle: "What happens next",
       steps: [
         ["A specialist reviews your application", "and matches it with lenders who work with your situation."],
         ["We contact you", "at {phone} to go over your options. Keep your phone handy."],
         ["You choose", "your loan and vehicle, with the rate, term and total cost in writing before you sign. We deliver anywhere in Ontario and Quebec."],
       ],
-      reference: "Reference number:",
       call: "Call us now",
       home: "Back to home",
       video: {

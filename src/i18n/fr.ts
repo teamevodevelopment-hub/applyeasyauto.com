@@ -502,15 +502,12 @@ const fr: Dictionary = {
     result: {
       done: "Merci, {name}. Votre demande est envoyée.",
       received: "Demande reçue",
-      estimateLabel: "Montant de prêt estimé selon votre budget",
-      estimateNote: "Estimation basée sur un taux de crédit de {apr} % à titre d'exemple, sur {months} mois. Ceci n'est pas une offre de crédit; votre conseiller confirmera les vrais chiffres avec les prêteurs, sous réserve d'approbation du crédit.",
       nextTitle: "La suite",
       steps: [
         ["Un conseiller étudie votre demande", "et la jumelle avec des prêteurs qui acceptent votre situation."],
         ["Nous vous contactons", "au {phone} pour passer en revue vos options. Gardez votre téléphone à portée de main."],
         ["Vous choisissez", "votre prêt et votre véhicule, avec le taux de crédit, la durée et les frais de crédit par écrit avant de signer. Nous livrons partout en Ontario et au Québec."],
       ],
-      reference: "Numéro de référence :",
       call: "Appelez-nous",
       home: "Retour à l'accueil",
       video: {

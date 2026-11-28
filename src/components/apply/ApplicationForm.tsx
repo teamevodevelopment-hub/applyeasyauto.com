@@ -38,7 +38,7 @@ import {
   type Answers,
   type FieldName,
 } from "@/lib/application";
-import { CREDIT_TIERS, cad, percent } from "@/lib/finance";
+import { CREDIT_TIERS, cad } from "@/lib/finance";
 import { readAttribution, track } from "@/lib/tracking";
 import { LanguageSwitch } from "../layout/LanguageSwitch";
 import { buttonClass } from "../ui/Button";
@@ -473,17 +473,19 @@ export function ApplicationForm() {
         </div>
       </header>
 
-      <div className="border-b border-success-600/15 bg-success-50">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-success-600 text-white">
-            <ShieldCheck className="size-5" aria-hidden />
-          </span>
-          <p className="text-[14.5px] leading-snug text-success-700 sm:text-[15px]">
-            <strong className="font-bold">{t.soft.banner}</strong>{" "}
-            <span className="hidden sm:inline">{t.soft.bannerSub}</span>
-          </p>
+      {!result && (
+        <div className="border-b border-success-600/15 bg-success-50">
+          <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-success-600 text-white">
+              <ShieldCheck className="size-5" aria-hidden />
+            </span>
+            <p className="text-[14.5px] leading-snug text-success-700 sm:text-[15px]">
+              <strong className="font-bold">{t.soft.banner}</strong>{" "}
+              <span className="hidden sm:inline">{t.soft.bannerSub}</span>
+            </p>
+          </div>
         </div>
-      </div>
+      )}
 
       <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
         <div
@@ -491,7 +493,7 @@ export function ApplicationForm() {
           className="scroll-mt-4 rounded-2xl bg-white shadow-[0_1px_3px_rgb(11_27_51/0.06)] ring-1 ring-line"
         >
           {result ? (
-            <Done result={result} answers={answers} />
+            <Done answers={answers} />
           ) : (
             <>
               {/* Progress */}
@@ -972,28 +974,30 @@ export function ApplicationForm() {
           )}
         </div>
 
-        <Trust />
+        <Trust done={Boolean(result)} />
       </main>
     </div>
   );
 }
 
-function Trust() {
+function Trust({ done }: { done: boolean }) {
   const a = useDict().apply;
   const t = a.trust;
   return (
     <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
-      <div className="rounded-2xl bg-success-50 p-5 ring-1 ring-success-600/20 sm:p-6">
-        <span className="grid size-11 place-items-center rounded-full bg-success-600 text-white">
-          <ShieldCheck className="size-6" aria-hidden />
-        </span>
-        <h2 className="mt-3 text-lg font-bold text-success-700">
-          {a.soft.title}
-        </h2>
-        <p className="mt-1.5 text-[14.5px] leading-relaxed text-ink">
-          {a.soft.body}
-        </p>
-      </div>
+      {!done && (
+        <div className="rounded-2xl bg-success-50 p-5 ring-1 ring-success-600/20 sm:p-6">
+          <span className="grid size-11 place-items-center rounded-full bg-success-600 text-white">
+            <ShieldCheck className="size-6" aria-hidden />
+          </span>
+          <h2 className="mt-3 text-lg font-bold text-success-700">
+            {a.soft.title}
+          </h2>
+          <p className="mt-1.5 text-[14.5px] leading-relaxed text-ink">
+            {a.soft.body}
+          </p>
+        </div>
+      )}
       <div className="rounded-2xl bg-white p-5 ring-1 ring-line sm:p-6">
         <h2 className="text-[17px] font-bold">{t.title}</h2>
         <ul className="mt-4 space-y-3">
@@ -1025,11 +1029,10 @@ function Trust() {
   );
 }
 
-function Done({ result, answers }: { result: Result; answers: Answers }) {
+function Done({ answers }: { answers: Answers }) {
   const locale = useLocale();
   const dict = useDict();
   const r = dict.apply.result;
-  const est = result.estimate;
   const video = THANK_YOU_VIDEO[locale];
   return (
     <div className="px-5 py-8 sm:px-10 sm:py-12">
@@ -1042,9 +1045,6 @@ function Done({ result, answers }: { result: Result; answers: Answers }) {
       <h1 className="mt-1 text-[1.75rem] leading-tight font-bold sm:text-4xl">
         {fmt(r.done, { name: answers.firstName ?? "" })}
       </h1>
-      <p className="mt-2 text-[15px] text-body">
-        {r.reference} <strong className="text-ink">{result.reference}</strong>
-      </p>
 
       <div
         className={
@@ -1055,26 +1055,7 @@ function Done({ result, answers }: { result: Result; answers: Answers }) {
       >
         {video && <ThankYouVideo files={video} />}
         <div>
-          {est && (
-            <div
-              className={`${video ? "" : "mt-7 "}rounded-xl bg-surface p-5 ring-1 ring-line`}
-            >
-              <p className="text-[14px] font-semibold text-body">
-                {r.estimateLabel}
-              </p>
-              <p className="mt-1 font-display text-3xl font-extrabold text-ink tabular-nums">
-                {cad(est.low, 0, locale)} – {cad(est.high, 0, locale)}
-              </p>
-              <p className="mt-2 text-[13px] leading-relaxed text-muted">
-                {fmt(r.estimateNote, {
-                  apr: percent(est.apr, locale),
-                  months: est.months,
-                })}
-              </p>
-            </div>
-          )}
-
-          <h2 className={`${video && !est ? "" : "mt-9 "}text-lg font-bold`}>
+          <h2 className={`${video ? "" : "mt-9 "}text-lg font-bold`}>
             {r.nextTitle}
           </h2>
           <ol className="mt-4 space-y-4">
