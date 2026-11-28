@@ -133,6 +133,26 @@ const en = {
     },
   },
 
+  deliveries: {
+    eyebrow: "Real deliveries",
+    titleA: "Real people.",
+    titleB: "Real keys.",
+    body: "A few of the drivers we've helped get on the road, straight from our Instagram. We deliver across Ontario and Quebec.",
+    badge: "Delivered",
+    alt: "easyAuto customer with their {vehicle}",
+    open: "View photo: {vehicle}",
+    dialog: "Delivery photo",
+    close: "Close",
+    prev: "Previous photo",
+    next: "Next photo",
+    counter: "{n} of {total}",
+    instagram: "View on Instagram",
+    follow: "See more on Instagram",
+    more: "Show more deliveries",
+    cta: "Start my application",
+    swipe: "Swipe to see more",
+  },
+
   calc: {
     eyebrow: "Payment calculator",
     title: "See what fits your budget",

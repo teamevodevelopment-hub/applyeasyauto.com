@@ -135,6 +135,26 @@ const fr: Dictionary = {
     },
   },
 
+  deliveries: {
+    eyebrow: "Livraisons réelles",
+    titleA: "De vraies personnes.",
+    titleB: "De vraies clés.",
+    body: "Quelques-uns des conducteurs que nous avons aidés à prendre la route, tirés de notre Instagram. Nous livrons partout en Ontario et au Québec.",
+    badge: "Livré",
+    alt: "Client easyAuto avec son véhicule {vehicle}",
+    open: "Voir la photo : {vehicle}",
+    dialog: "Photo de livraison",
+    close: "Fermer",
+    prev: "Photo précédente",
+    next: "Photo suivante",
+    counter: "{n} sur {total}",
+    instagram: "Voir sur Instagram",
+    follow: "Voir plus sur Instagram",
+    more: "Voir plus de livraisons",
+    cta: "Commencer ma demande",
+    swipe: "Glissez pour voir plus",
+  },
+
   calc: {
     eyebrow: "Calculateur de paiement",
     title: "Voyez ce qui convient à votre budget",

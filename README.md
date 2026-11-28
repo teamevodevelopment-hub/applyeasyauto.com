@@ -68,6 +68,12 @@ For French Google Ads campaigns, use `/fr` and `/fr/demande` as final URLs.
 - [ ] **"A specialist calls you back"**.
 - [ ] **"We do not sell your personal information"** (privacy policy).
 
+### Real Deliveries photos
+The homepage shows 44 delivery photos from easyAuto's Instagram (`src/config/deliveries.ts`, files in `public/deliveries/`). Desktop shows 12, then "Show more deliveries" adds 12 at a time; phones get all of them in a swipe row. Photos with partner signage (mycar.ca) are fine to use. The list order is deliberate, so keep neighbouring photos varied when you add more.
+- [ ] The source list marks website reuse as **unconfirmed** for every photo. Confirm the customers pictured agreed to appear on the website, or swap in photos where they did.
+- [ ] Don't add a delivery count until duplicates are checked.
+- To swap a photo, put `{id}-480.webp`, `{id}-720.webp` and `{id}-960.webp` in `public/deliveries/` and edit its line in `deliveries.ts`.
+
 ### Legal review
 The privacy policy and terms, in both languages, are drafts written to PIPEDA and Quebec Law 25 principles.
 - [ ] Have a lawyer review them and the consent text in the application.

@@ -26,6 +26,6 @@ export const site = {
 
   social: {
     facebook: null as string | null,
-    instagram: null as string | null,
+    instagram: "https://www.instagram.com/easyauto.ca/" as string | null,
   },
 } as const;

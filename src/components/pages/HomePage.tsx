@@ -2,6 +2,7 @@ import { site } from "@/config/site";
 import { ROUTES, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
 import { Calculator } from "../home/Calculator";
+import { Deliveries } from "../home/Deliveries";
 import { Documents } from "../home/Documents";
 import { Faq } from "../home/Faq";
 import { FinalCta } from "../home/FinalCta";
@@ -44,6 +45,7 @@ export function HomePage({ locale }: { locale: Locale }) {
       <WhoWeHelp locale={locale} />
       <YourStory locale={locale} />
       <HowItWorks locale={locale} />
+      <Deliveries />
       <Calculator />
       <Documents locale={locale} />
       <WhyUs locale={locale} />

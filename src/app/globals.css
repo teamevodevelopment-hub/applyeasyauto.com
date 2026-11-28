@@ -177,3 +177,9 @@
   .marquee-clone { display: none !important; }
   .marquee-mask { mask-image: none; }
 }
+
+/* New cards revealed by "Show more deliveries" */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
