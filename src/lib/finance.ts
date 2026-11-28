@@ -10,6 +10,9 @@
 
 export const LEGAL_MAX_APR = 35;
 
+/** Lowest advertised rate: "as low as 5.49% APR, O.A.C." (on approved credit). */
+export const RATE_FLOOR = 5.49;
+
 export type CreditTier = {
   id: string;
   label: string;
@@ -19,7 +22,7 @@ export type CreditTier = {
 
 /** Bands follow Equifax Canada's published score ranges (300–900). */
 export const CREDIT_TIERS: CreditTier[] = [
-  { id: "excellent", label: "Excellent", range: "760+", apr: 7.49 },
+  { id: "excellent", label: "Excellent", range: "760+", apr: RATE_FLOOR },
   { id: "good", label: "Good", range: "660–759", apr: 8.99 },
   { id: "fair", label: "Fair", range: "560–659", apr: 12.99 },
   { id: "poor", label: "Poor", range: "Under 560", apr: 19.99 },
@@ -84,15 +87,23 @@ export const REPRESENTATIVE = (() => {
   return { principal, apr, months, ...s };
 })();
 
+/** Same loan as the representative example, at any APR (e.g. the 5.49% floor). */
+export const exampleAt = (apr: number) => {
+  const { principal, months } = REPRESENTATIVE;
+  return { principal, apr, months, ...loanSummary(principal, apr, months, "biweekly") };
+};
+
+type Example = ReturnType<typeof exampleAt>;
+
 /** Values for the representative-example sentence, formatted for a language. */
-export const representativeVars = (locale: "en" | "fr" = "en") => ({
-  principal: cad(REPRESENTATIVE.principal, 0, locale),
-  apr: percent(REPRESENTATIVE.apr, locale),
-  months: REPRESENTATIVE.months,
-  payment: cad(REPRESENTATIVE.payment, 2, locale),
-  payments: REPRESENTATIVE.payments,
-  cost: cad(REPRESENTATIVE.costOfBorrowing, 2, locale),
-  total: cad(REPRESENTATIVE.total, 2, locale),
+export const representativeVars = (locale: "en" | "fr" = "en", ex: Example = REPRESENTATIVE) => ({
+  principal: cad(ex.principal, 0, locale),
+  apr: percent(ex.apr, locale),
+  months: ex.months,
+  payment: cad(ex.payment, 2, locale),
+  payments: ex.payments,
+  cost: cad(ex.costOfBorrowing, 2, locale),
+  total: cad(ex.total, 2, locale),
 });
 
 /** Monthly budget bands used by the application. */

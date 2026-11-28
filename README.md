@@ -3,8 +3,9 @@
 Bilingual (English and Canadian French) lead-generation site for easyAuto car financing: a mobile-first landing page and a conversational application, with vehicle delivery across Ontario and Quebec.
 
 - **Stack:** Next.js 16 (App Router), Tailwind CSS 4, Motion for React, Lucide icons, Zod.
-- **English pages:** `/`, `/apply`, `/privacy`, `/terms`.
-- **French pages:** `/fr`, `/fr/demande`, `/fr/confidentialite`, `/fr/conditions`.
+- **English pages:** `/`, `/apply`, `/rates`, `/blog`, `/privacy`, `/terms`.
+- **French pages:** `/fr`, `/fr/demande`, `/fr/taux`, `/fr/confidentialite`, `/fr/conditions`.
+- **Blog:** English only, at `/blog`. It appears in the English menu only.
 - **Also:** a bilingual 404, `sitemap.xml` with hreflang, `robots.txt`, favicon, and a share image per language.
 - **Language switch:** the EN/FR button jumps to the same page in the other language. Each page declares its twin for Google (hreflang).
 - **Lead endpoint:** `POST /api/leads` validates every field and forwards the lead to your webhook.
@@ -33,6 +34,7 @@ The site pushes these dataLayer events for Google Ads and Analytics:
 - `apply_step` (one per question, for funnel drop-off)
 - `lead_submitted` (map this to your Google Ads conversion)
 - `call_click`
+- `video_play` and `video_sound_on` (the How it works video)
 
 Ad click IDs (`gclid`, `gbraid`, `wbraid`) and UTM tags are captured on landing and sent with each lead, for offline conversion imports.
 
@@ -53,7 +55,9 @@ For French Google Ads campaigns, use `/fr` and `/fr/demande` as final URLs.
 - [ ] Confirm `hello@` and `privacy@applyeasyauto.com` inboxes exist.
 
 ### Rates
-`src/lib/finance.ts` holds the example APR for each credit band.
+`src/lib/finance.ts` holds `RATE_FLOOR` (5.49%, the "as low as" rate on the Rates page, the Excellent credit band and the FAQ) and the example APR for each credit band.
+- [ ] If the floor changes, update `RATE_FLOOR` and the one sentence in each homepage FAQ ("What interest rate will I get?") that quotes it.
+- [ ] Keep the lender carousel on the Rates page (`src/config/lenders.ts`, logos in `public/lenders/`) in sync with the lenders you actually work with. To add one, drop a logo in `public/lenders/` and add a line to that file. The French names need a check by your proofreader.
 - [ ] Replace them with your lenders' real ranges.
 - [ ] Every figure must stay under Canada's 35% APR criminal-rate cap. Advertising credit above it is also an offence.
 
@@ -85,5 +89,10 @@ The privacy policy and terms, in both languages, are drafts written to PIPEDA an
 - `src/components/apply/` holds the conversational application. Question order and logic are in `steps.ts`; the wording is in the dictionaries.
 - `src/lib/application.ts` holds the answer options and the server-side validation schema.
 - `src/components/home/` holds the homepage sections.
+- `src/content/blog/` holds the blog (English only), one file per article. The blog's interface text is in `ui.ts`.
+  - **To add an article:** copy an existing file, add its URLs to `slugs.ts` and add it to the list in `index.ts`.
+  - **Drafts:** an article with `draft: true` can be opened at its URL to preview it (marked noindex, with a "draft preview" banner). It isn't listed on the blog or in the sitemap. Set `draft: false` to publish.
+  - Three drafts are there now, as design previews: bad credit, consumer proposal or bankruptcy, and newcomers. Until one is published, the blog page shows a "first articles are on the way" message.
+- `public/video/` holds the How it works videos (16:9 for desktop, 4:5 for phones, plus posters). `src/config/video.ts` turns each language's video on. French is off until its files are added: drop in `easyauto-how-it-works-fr-16x9.mp4`, `-fr-4x5.mp4` and the two `.webp` posters, then set `fr: files("fr")`.
 - `docs/hyperframes-video-prompt.md` is the prompt for the How it works motion graphic.
 - `COMPETITOR-ANALYSIS.md` holds the research on carloanscanada.com and 401auto.ca.

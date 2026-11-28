@@ -156,3 +156,24 @@
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* Lender logo carousel (Rates page). CSS-only, so it runs on the compositor. */
+@keyframes marquee {
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee var(--marquee-duration, 40s) linear infinite;
+}
+.marquee[data-reverse] { animation-direction: reverse; }
+.marquee-wrap:hover .marquee { animation-play-state: paused; }
+.marquee-mask {
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee { animation: none !important; width: auto; justify-content: center; padding-inline: 1.25rem; }
+  .marquee > ul:first-child { flex-wrap: wrap; justify-content: center; padding-right: 0; }
+  .marquee-clone { display: none !important; }
+  .marquee-mask { mask-image: none; }
+}

@@ -11,6 +11,7 @@ export function LanguageSwitch({ variant = "compact", className = "" }: { varian
   const t = useDict();
   const pathname = usePathname();
   const target = otherLocale(locale);
+  // Pages with no twin (the English-only blog) fall back to the other language's homepage.
   const href = ROUTES[target][pageKeyFor(pathname)];
 
   return (

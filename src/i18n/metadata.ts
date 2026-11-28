@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { site } from "@/config/site";
-import { OG_LOCALE, alternates, otherLocale, type Locale, type PageKey } from "./config";
+import { BLOG_BASE, BLOG_UI, postBySlug, postPath } from "@/content/blog";
+import { RATE_FLOOR, percent } from "@/lib/finance";
+import { OG_LOCALE, alternates, fmt, otherLocale, type Locale, type PageKey } from "./config";
 import { getDictionary } from "./index";
 
 export const viewport: Viewport = { themeColor: "#ffffff", width: "device-width", initialScale: 1, viewportFit: "cover" };
@@ -30,15 +32,18 @@ export function rootMetadata(locale: Locale): Metadata {
 /** Per-page title, description and hreflang alternates. */
 export function pageMetadata(locale: Locale, page: PageKey): Metadata {
   const t = getDictionary(locale);
+  const rate = { rate: percent(RATE_FLOOR, locale) };
   const titles: Record<PageKey, string | undefined> = {
     home: undefined,
     apply: t.meta.applyTitle,
+    rates: fmt(t.meta.ratesTitle, rate),
     privacy: t.meta.privacyTitle,
     terms: t.meta.termsTitle,
   };
   const descriptions: Record<PageKey, string> = {
     home: t.meta.description,
     apply: t.meta.applyDescription,
+    rates: fmt(t.meta.ratesDescription, rate),
     privacy: t.meta.description,
     terms: t.meta.description,
   };
@@ -58,5 +63,42 @@ export function pageMetadata(locale: Locale, page: PageKey): Metadata {
       description: page === "home" ? t.meta.ogDescription : descriptions[page],
       images: [{ url: `/og/easyauto-${locale}.png`, width: 1200, height: 630, alt: t.meta.ogTitle }],
     },
+  };
+}
+
+/** The blog is English-only: no French alternates. */
+function blogOpenGraph(title: string, description: string, url: string) {
+  const t = getDictionary("en");
+  return {
+    url,
+    locale: OG_LOCALE.en,
+    siteName: site.name,
+    title,
+    description,
+    images: [{ url: "/og/easyauto-en.png", width: 1200, height: 630, alt: t.meta.ogTitle }],
+  };
+}
+
+export function blogIndexMetadata(): Metadata {
+  return {
+    title: BLOG_UI.metaTitle,
+    description: BLOG_UI.metaDescription,
+    alternates: { canonical: BLOG_BASE },
+    openGraph: { type: "website", ...blogOpenGraph(`${BLOG_UI.metaTitle} | easyAuto`, BLOG_UI.metaDescription, BLOG_BASE) },
+  };
+}
+
+/** Metadata for a blog article, noindex while it's a draft. */
+export function postMetadata(slug: string): Metadata {
+  const post = postBySlug(slug);
+  if (!post) return { title: "404", robots: { index: false } };
+  const c = post.en;
+  const canonical = postPath(post.id);
+  return {
+    title: c.title,
+    description: c.description,
+    alternates: { canonical },
+    ...(post.draft ? { robots: { index: false, follow: false } } : {}),
+    openGraph: { type: "article", publishedTime: post.published, ...blogOpenGraph(c.title, c.description, canonical) },
   };
 }

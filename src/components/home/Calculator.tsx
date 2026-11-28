@@ -2,101 +2,18 @@
 
 import { ArrowRight, Info } from "lucide-react";
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ROUTES, fmt } from "@/i18n/config";
 import { useDict, useLocale } from "@/i18n/LocaleProvider";
 import { CREDIT_TIERS, TERMS, cad, loanSummary, payment, percent, tierById, type Frequency } from "@/lib/finance";
 import { track } from "@/lib/tracking";
 import { Reveal } from "../motion/Reveal";
 import { buttonClass } from "../ui/Button";
+import { Chips, Slider } from "../ui/Controls";
 import { SectionHeading } from "../ui/SectionHeading";
 import { AnimatedNumber } from "./AnimatedNumber";
 
 const TIERS = CREDIT_TIERS.filter((t) => t.id !== "unsure");
-
-function Slider({
-  locale,
-  label,
-  value,
-  min,
-  max,
-  step,
-  onChange,
-}: {
-  locale: "en" | "fr";
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step: number;
-  onChange: (v: number) => void;
-}) {
-  const id = useId();
-  const fill = ((value - min) / (max - min)) * 100;
-  return (
-    <div>
-      <div className="flex items-baseline justify-between gap-4">
-        <label htmlFor={id} className="text-[15px] font-semibold text-ink">
-          {label}
-        </label>
-        <span className="font-display text-lg font-bold text-ink tabular-nums">{cad(value, 0, locale)}</span>
-      </div>
-      <input
-        id={id}
-        type="range"
-        className="range mt-2"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        style={{ ["--fill" as string]: `${fill}%` }}
-      />
-      <div className="flex justify-between text-xs font-medium text-muted">
-        <span>{cad(min, 0, locale)}</span>
-        <span>{cad(max, 0, locale)}</span>
-      </div>
-    </div>
-  );
-}
-
-function Chips<T extends string | number>({
-  label,
-  options,
-  value,
-  onChange,
-  render,
-}: {
-  label: string;
-  options: readonly T[];
-  value: T;
-  onChange: (v: T) => void;
-  render: (v: T) => React.ReactNode;
-}) {
-  return (
-    <fieldset>
-      <legend className="text-[15px] font-semibold text-ink">{label}</legend>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {options.map((o) => {
-          const active = o === value;
-          return (
-            <button
-              key={String(o)}
-              type="button"
-              aria-pressed={active}
-              onClick={() => onChange(o)}
-              className={`min-h-11 rounded-xl px-4 text-sm font-semibold transition-[background-color,color,box-shadow] duration-200 ${
-                active ? "bg-brand-600 text-white shadow-[var(--shadow-button)]" : "bg-white text-ink ring-1 ring-line hover:ring-brand-300"
-              }`}
-            >
-              {render(o)}
-            </button>
-          );
-        })}
-      </div>
-    </fieldset>
-  );
-}
 
 export function Calculator() {
   const locale = useLocale();
@@ -109,6 +26,7 @@ export function Calculator() {
   const [tierId, setTierId] = useState("fair");
   const [freq, setFreq] = useState<Frequency>("biweekly");
 
+  const money = (v: number) => cad(v, 0, locale);
   const tier = tierById(tierId);
   const principal = Math.max(0, price - down - trade);
   const summary = useMemo(() => loanSummary(principal, tier.apr, term, freq), [principal, tier.apr, term, freq]);
@@ -130,10 +48,10 @@ export function Calculator() {
         <Reveal className="mt-12 sm:mt-16">
           <div className="grid overflow-hidden rounded-[1.75rem] bg-white shadow-[var(--shadow-float)] ring-1 ring-line lg:grid-cols-[1.25fr_1fr]">
             <div className="space-y-7 p-6 sm:p-9">
-              <Slider locale={locale} label={t.price} value={price} min={5000} max={80000} step={500} onChange={setPrice} />
+              <Slider format={money} label={t.price} value={price} min={5000} max={80000} step={500} onChange={setPrice} />
               <div className="grid gap-7 sm:grid-cols-2">
-                <Slider locale={locale} label={t.down} value={down} min={0} max={20000} step={250} onChange={setDown} />
-                <Slider locale={locale} label={t.trade} value={trade} min={0} max={30000} step={250} onChange={setTrade} />
+                <Slider format={money} label={t.down} value={down} min={0} max={20000} step={250} onChange={setDown} />
+                <Slider format={money} label={t.trade} value={trade} min={0} max={30000} step={250} onChange={setTrade} />
               </div>
               <Chips label={t.term} options={TERMS} value={term} onChange={setTerm} render={(n) => `${n} ${dict.money.mo}`} />
               <Chips

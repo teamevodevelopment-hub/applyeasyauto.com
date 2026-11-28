@@ -45,7 +45,7 @@ export function Header() {
         >
           <Logo className="h-7 w-auto sm:h-8" priority href={ROUTES[locale].home} label={t.common.home} />
 
-          <nav aria-label={t.nav.main} className="hidden items-center gap-1 lg:flex">
+          <nav aria-label={t.nav.main} className="hidden items-center gap-1 xl:flex">
             {nav.map((item) => (
               <Link
                 key={item.href}
@@ -59,7 +59,7 @@ export function Header() {
 
           <div className="flex items-center gap-1.5 sm:gap-2">
             {tel && (
-              <a href={tel} className="hidden items-center gap-2 rounded-lg px-3 py-2 text-[15px] font-semibold text-ink/80 hover:text-brand-700 xl:inline-flex">
+              <a href={tel} className="hidden items-center gap-2 rounded-lg px-3 py-2 text-[15px] font-semibold text-ink/80 hover:text-brand-700 2xl:inline-flex">
                 <Phone className="size-4" aria-hidden />
                 {site.phone}
               </a>
@@ -72,7 +72,7 @@ export function Header() {
             </Link>
             <button
               type="button"
-              className="inline-flex size-11 items-center justify-center rounded-xl text-ink hover:bg-brand-50 lg:hidden"
+              className="inline-flex size-11 items-center justify-center rounded-xl text-ink hover:bg-brand-50 xl:hidden"
               aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
               aria-expanded={open}
               aria-controls="mobile-menu"
@@ -89,7 +89,7 @@ export function Header() {
           <m.div
             key="menu"
             id="mobile-menu"
-            className="fixed inset-0 z-40 bg-white/95 backdrop-blur-xl lg:hidden"
+            className="fixed inset-0 z-40 bg-white/95 backdrop-blur-xl xl:hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

@@ -1,7 +1,9 @@
 import { CarFront, Check, MessageCircle, PhoneCall } from "lucide-react";
+import { HOW_VIDEO } from "@/config/video";
 import { ROUTES, type Locale } from "@/i18n/config";
 import { getDictionary, type Dictionary } from "@/i18n";
 import { Reveal } from "../motion/Reveal";
+import { HowVideo } from "./HowVideo";
 import { ButtonLink } from "../ui/Button";
 import { SectionHeading } from "../ui/SectionHeading";
 
@@ -73,10 +75,17 @@ const PREVIEWS = [ChatPreview, CallPreview, ApprovalPreview];
 export function HowItWorks({ locale }: { locale: Locale }) {
   const dict = getDictionary(locale);
   const t = dict.how;
+  const video = HOW_VIDEO[locale];
   return (
     <section id={dict.anchors.how} className="navy-glow relative overflow-hidden py-20 sm:py-28" aria-labelledby="how-title">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <SectionHeading id="how-title" tone="dark" eyebrow={t.eyebrow} title={t.title} body={t.body} />
+
+        {video && (
+          <Reveal className="mt-10 sm:mt-14">
+            <HowVideo files={video} />
+          </Reveal>
+        )}
 
         <ol className="mt-12 grid gap-4 sm:mt-16 lg:grid-cols-3 lg:gap-5">
           {t.steps.map((step, i) => {

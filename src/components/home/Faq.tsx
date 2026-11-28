@@ -50,13 +50,16 @@ function Item({ q, a, open, onToggle }: { q: string; a: string; open: boolean; o
   );
 }
 
-export function Faq() {
+type FaqData = { eyebrow: string; title: string; body: string; cta: string; items: readonly { q: string; a: string }[] };
+
+/** FAQ accordion. Defaults to the homepage FAQ; other pages pass their own `data`. */
+export function Faq({ data, sectionId }: { data?: FaqData; sectionId?: string } = {}) {
   const locale = useLocale();
   const dict = useDict();
-  const t = dict.faq;
+  const t = data ?? dict.faq;
   const [open, setOpen] = useState(0);
   return (
-    <section id={dict.anchors.faq} className="bg-surface py-20 sm:py-28" aria-labelledby="faq-title">
+    <section id={sectionId ?? dict.anchors.faq} className="bg-surface py-20 sm:py-28" aria-labelledby="faq-title">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 sm:px-8 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
         <Reveal className="lg:sticky lg:top-28 lg:self-start">
           <p className="text-sm font-bold tracking-[0.08em] text-brand-600 uppercase">{t.eyebrow}</p>

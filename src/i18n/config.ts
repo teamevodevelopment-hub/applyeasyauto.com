@@ -1,12 +1,12 @@
 export const LOCALES = ["en", "fr"] as const;
 export type Locale = (typeof LOCALES)[number];
 
-export type PageKey = "home" | "apply" | "privacy" | "terms";
+export type PageKey = "home" | "apply" | "rates" | "privacy" | "terms";
 
 /** Every page in both languages. French URLs use French slugs. */
 export const ROUTES: Record<Locale, Record<PageKey, string>> = {
-  en: { home: "/", apply: "/apply", privacy: "/privacy", terms: "/terms" },
-  fr: { home: "/fr", apply: "/fr/demande", privacy: "/fr/confidentialite", terms: "/fr/conditions" },
+  en: { home: "/", apply: "/apply", rates: "/rates", privacy: "/privacy", terms: "/terms" },
+  fr: { home: "/fr", apply: "/fr/demande", rates: "/fr/taux", privacy: "/fr/confidentialite", terms: "/fr/conditions" },
 };
 
 export const HTML_LANG: Record<Locale, string> = { en: "en-CA", fr: "fr-CA" };
