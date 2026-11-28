@@ -513,6 +513,17 @@ const fr: Dictionary = {
       reference: "Numéro de référence :",
       call: "Appelez-nous",
       home: "Retour à l'accueil",
+      video: {
+        label: "Vidéo : un message de remerciement d'easyAuto",
+        transcript:
+          "Félicitations! Vous venez de faire le premier pas vers votre nouvelle auto! Un de nos spécialistes en financement vous appellera sous peu, gardez votre téléphone à portée de main! Merci beaucoup, et passez une excellente journée!",
+        tapForSound: "Touchez pour le son",
+        replay: "Revoir",
+        play: "Lire la vidéo",
+        pause: "Mettre la vidéo en pause",
+        soundOn: "Activer le son",
+        soundOff: "Couper le son",
+      },
     },
   },
 

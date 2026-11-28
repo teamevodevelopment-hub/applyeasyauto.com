@@ -511,6 +511,17 @@ const en = {
       reference: "Reference number:",
       call: "Call us now",
       home: "Back to home",
+      video: {
+        label: "Video: a thank-you message from easyAuto",
+        transcript:
+          "Congratulations! You just took your first step toward your new car! One of our finance specialists will call you shortly, so keep your phone handy! Thank you so much, and have an amazing day!",
+        tapForSound: "Tap for sound",
+        replay: "Watch again",
+        play: "Play video",
+        pause: "Pause video",
+        soundOn: "Turn sound on",
+        soundOff: "Turn sound off",
+      },
     },
   },
 
