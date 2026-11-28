@@ -72,6 +72,14 @@ const en = {
     nextSteps: ["Application received", "Specialist reviews your file", "Lender options explained", "Choose your vehicle"],
   },
 
+  partners: {
+    eyebrow: "Our partners",
+    title: "Backed by names you know",
+    cars: "cars available through our partners",
+    lenders: "lenders in our network",
+    lendersLink: "See our lenders",
+  },
+
   who: {
     eyebrow: "Who we help",
     titleA: "Turned down before?",

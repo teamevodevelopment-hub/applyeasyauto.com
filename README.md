@@ -68,6 +68,10 @@ For French Google Ads campaigns, use `/fr` and `/fr/demande` as final URLs.
 - [ ] **"A specialist calls you back"**.
 - [ ] **"We do not sell your personal information"** (privacy policy).
 
+### Partners band
+Under the homepage hero: partner logos (`src/config/partners.ts`, files in `public/partners/`) and the "600+ cars" and "15+ lenders" figures.
+- [ ] Keep the two figures current. They're set in `PARTNER_STATS` in `partners.ts`.
+
 ### Real Deliveries photos
 The homepage shows 44 delivery photos from easyAuto's Instagram (`src/config/deliveries.ts`, files in `public/deliveries/`). Desktop shows 12, then "Show more deliveries" adds 12 at a time; phones get all of them in a swipe row. Photos with partner signage (mycar.ca) are fine to use. The list order is deliberate, so keep neighbouring photos varied when you add more.
 - [ ] The source list marks website reuse as **unconfirmed** for every photo. Confirm the customers pictured agreed to appear on the website, or swap in photos where they did.

@@ -74,6 +74,14 @@ const fr: Dictionary = {
     nextSteps: ["Demande reçue", "Un conseiller étudie votre dossier", "Options des prêteurs expliquées", "Choix de votre véhicule"],
   },
 
+  partners: {
+    eyebrow: "Nos partenaires",
+    title: "Appuyés par des noms connus",
+    cars: "véhicules disponibles chez nos partenaires",
+    lenders: "prêteurs dans notre réseau",
+    lendersLink: "Voir nos prêteurs",
+  },
+
   who: {
     eyebrow: "Qui nous aidons",
     titleA: "Déjà refusé?",

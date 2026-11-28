@@ -38,7 +38,7 @@ export function Lenders({ locale }: { locale: Locale }) {
   const t = getDictionary(locale).rates.lenders;
   const half = Math.ceil(LENDERS.length / 2);
   return (
-    <section className="navy-glow relative overflow-hidden py-20 sm:py-28" aria-labelledby="lenders-title">
+    <section id="lenders" className="navy-glow relative scroll-mt-20 overflow-hidden py-20 sm:py-28" aria-labelledby="lenders-title">
       <div className="grid-lines pointer-events-none absolute inset-0 opacity-30" aria-hidden />
       <div className="relative mx-auto max-w-6xl px-5 sm:px-8">
         <SectionHeading id="lenders-title" tone="dark" eyebrow={t.eyebrow} title={fmt(t.title, { count: LENDERS.length })} body={t.body} />
