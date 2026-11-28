@@ -5,9 +5,10 @@ function Loading() {
   return (
     <div className="min-h-dvh bg-surface">
       <div className="h-16 border-b border-line bg-white" />
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
-        <div className="h-[34rem] animate-pulse rounded-2xl bg-white ring-1 ring-line" />
-        <div className="hidden h-72 rounded-2xl bg-white ring-1 ring-line lg:block" />
+      <div className="h-[60px] border-b border-success-600/15 bg-success-50" />
+      <div className="mx-auto max-w-2xl px-4 pt-5 sm:px-6 sm:pt-8">
+        <div className="mt-12 h-1.5 rounded-full bg-line" />
+        <div className="mt-5 h-[26rem] animate-pulse rounded-2xl bg-white ring-1 ring-line" />
       </div>
     </div>
   );

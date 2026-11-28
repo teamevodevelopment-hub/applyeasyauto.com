@@ -183,6 +183,16 @@
   .marquee-mask { mask-image: none; }
 }
 
+/* Application questions slide in from the side they came from. */
+@keyframes q-forward {
+  from { opacity: 0; transform: translateX(28px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes q-back {
+  from { opacity: 0; transform: translateX(-28px); }
+  to { opacity: 1; transform: none; }
+}
+
 /* New cards revealed by "Show more deliveries" */
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(16px); }

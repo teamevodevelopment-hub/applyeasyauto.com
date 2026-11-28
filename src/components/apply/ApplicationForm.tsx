@@ -31,7 +31,6 @@ import {
   EMPLOYMENT_IDS,
   FIELD_RULES,
   HOUSING_IDS,
-  STEP_FIELDS,
   VEHICLE_IDS,
   ageOn,
   formatPhone,
@@ -44,21 +43,45 @@ import { LanguageSwitch } from "../layout/LanguageSwitch";
 import { buttonClass } from "../ui/Button";
 import { Logo } from "../ui/Logo";
 import { AddressField, type Address } from "./AddressField";
+import { ChoiceTiles } from "./ChoiceTiles";
 import { ThankYouVideo } from "./ThankYouVideo";
-import {
-  MoneyInput,
-  RadioCards,
-  SelectGroup,
-  SelectInput,
-  TextInput,
-} from "./Fields";
+import { MoneyInput, SelectGroup, TextInput } from "./Fields";
 
-const STORE_KEY = "ea-application-v2";
-const STEP_NAMES = ["vehicle", "contact", "home", "income"];
+const STORE_KEY = "ea-application-v3";
 const AUTOSAVE_MS = 2500;
+/** Pause after a tap so the visitor sees their choice before the next question. */
+const PICK_DELAY_MS = 260;
 
-type ErrorKey =
-  FieldName | "address" | "residence" | "employmentTime" | "consent";
+/** The four sections the CRM knows about (partial saves report how many are done). */
+const SECTION_NAMES = ["vehicle", "contact", "home", "income"];
+
+/** One question per screen, in order. `when` hides a question that doesn't apply. */
+const QUESTIONS = [
+  { id: "vehicle", section: 0, fields: ["vehicle"] },
+  { id: "budget", section: 0, fields: ["budget"] },
+  { id: "credit", section: 0, fields: ["credit"] },
+  { id: "name", section: 1, fields: ["firstName", "lastName"] },
+  { id: "email", section: 1, fields: ["email"] },
+  { id: "phone", section: 1, fields: ["phone"] },
+  { id: "address", section: 2, fields: ["street", "unit", "city", "province", "postalCode", "placeId"] },
+  { id: "housing", section: 2, fields: ["housing"] },
+  { id: "housingCost", section: 2, fields: ["housingCost"] },
+  { id: "residence", section: 2, fields: ["residenceYears", "residenceMonths"] },
+  { id: "dateOfBirth", section: 2, fields: ["dateOfBirth"] },
+  { id: "employment", section: 3, fields: ["employment"] },
+  { id: "employer", section: 3, fields: ["employer", "jobTitle"], when: (a: Answers) => Boolean(a.employment && EMPLOYED.has(a.employment)) },
+  { id: "employmentTime", section: 3, fields: ["employmentYears", "employmentMonths"] },
+  { id: "income", section: 3, fields: ["income"] },
+  { id: "consent", section: 3, fields: [] },
+] as const satisfies readonly { id: string; section: number; fields: readonly FieldName[]; when?: (a: Answers) => boolean }[];
+
+type Question = (typeof QUESTIONS)[number];
+type QId = Question["id"];
+
+const visibleFor = (a: Answers): Question[] => QUESTIONS.filter((q) => !("when" in q) || q.when(a));
+const questionFor = (field: FieldName): QId => (QUESTIONS.find((q) => (q.fields as readonly string[]).includes(field)) ?? QUESTIONS[0]).id;
+
+type ErrorKey = FieldName | "address" | "residence" | "employmentTime" | "consent";
 type Errors = Partial<Record<ErrorKey, string>>;
 type Dob = { y: string; m: string; d: string };
 type Result = {
@@ -67,28 +90,19 @@ type Result = {
 };
 type Saved = {
   leadId: string;
-  step: number;
+  q: QId;
   answers: Answers;
   dob: Dob;
   manual: boolean;
 };
 
-const VEHICLE_ICONS = {
-  car: Car,
-  suv: CarFront,
-  truck: Truck,
-  van: Bus,
-  unsure: HelpCircle,
-};
-const range = (from: number, to: number) =>
-  Array.from({ length: to - from + 1 }, (_, i) => from + i);
+const VEHICLE_ICONS = { car: Car, suv: CarFront, truck: Truck, van: Bus, unsure: HelpCircle };
+const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
 function newLeadId() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
-    : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) =>
-        (+c ^ ((Math.random() * 16) >> (+c / 4))).toString(16),
-      );
+    : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (+c ^ ((Math.random() * 16) >> (+c / 4))).toString(16));
 }
 
 function initialState(params: URLSearchParams): Saved {
@@ -96,34 +110,41 @@ function initialState(params: URLSearchParams): Saved {
   try {
     saved = JSON.parse(window.sessionStorage.getItem(STORE_KEY) || "null");
   } catch {}
+  const savedQ = saved?.q;
+  if (saved && !QUESTIONS.some((q) => q.id === savedQ)) saved = null;
   const base: Saved = saved ?? {
     leadId: newLeadId(),
-    step: 0,
+    q: "vehicle",
     answers: { budget: "400" },
     dob: { y: "", m: "", d: "" },
     manual: false,
   };
   // Pre-fills from the homepage (?vehicle=, ?credit=, ?budget=, ?employment=).
   const a = { ...base.answers };
+  const given = new Set<QId>();
   const vehicle = params.get("vehicle");
-  if (vehicle && (VEHICLE_IDS as readonly string[]).includes(vehicle))
+  if (vehicle && (VEHICLE_IDS as readonly string[]).includes(vehicle)) {
     a.vehicle = vehicle;
-  const credit = params.get("credit");
-  if (credit && CREDIT_TIERS.some((t) => t.id === credit)) a.credit = credit;
-  const budget =
-    Math.round(Number(params.get("budget")) / BUDGET_STEP) * BUDGET_STEP;
-  if (budget)
+    given.add("vehicle");
+  }
+  const budget = Math.round(Number(params.get("budget")) / BUDGET_STEP) * BUDGET_STEP;
+  if (budget) {
     a.budget = String(Math.min(BUDGET_MAX, Math.max(BUDGET_MIN, budget)));
+    given.add("budget");
+  }
+  const credit = params.get("credit");
+  if (credit && CREDIT_TIERS.some((t) => t.id === credit)) {
+    a.credit = credit;
+    given.add("credit");
+  }
   const employment = params.get("employment");
-  if (employment && (EMPLOYMENT_IDS as readonly string[]).includes(employment))
-    a.employment = employment;
-  return { ...base, answers: a };
+  if (employment && (EMPLOYMENT_IDS as readonly string[]).includes(employment)) a.employment = employment;
+  // A fresh visit skips the opening questions the homepage already answered.
+  const q = saved ? base.q : ((["vehicle", "budget", "credit"] as const).find((id) => !given.has(id)) ?? "name");
+  return { ...base, q, answers: a };
 }
 
-const dobString = (d: Dob) =>
-  d.y && d.m && d.d
-    ? `${d.y}-${d.m.padStart(2, "0")}-${d.d.padStart(2, "0")}`
-    : "";
+const dobString = (d: Dob) => (d.y && d.m && d.d ? `${d.y}-${d.m.padStart(2, "0")}-${d.d.padStart(2, "0")}` : "");
 
 export function ApplicationForm() {
   const locale = useLocale();
@@ -134,7 +155,8 @@ export function ApplicationForm() {
 
   const [init] = useState(() => initialState(params));
   const [leadId] = useState(init.leadId);
-  const [step, setStep] = useState(init.step);
+  const [current, setCurrent] = useState<QId>(init.q);
+  const [dir, setDir] = useState<"forward" | "back">("forward");
   const [answers, setAnswers] = useState<Answers>(init.answers);
   const [dob, setDob] = useState<Dob>(init.dob);
   const [manual, setManual] = useState(init.manual);
@@ -146,6 +168,20 @@ export function ApplicationForm() {
   const [honeypot, setHoneypot] = useState("");
   const cardRef = useRef<HTMLDivElement>(null);
   const lastSent = useRef("");
+  const pickTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const moved = useRef(false);
+
+  const visible = visibleFor(answers);
+  // A question can disappear (e.g. "Where do you work?" after changing income type): land on the next one.
+  const index = (() => {
+    const i = visible.findIndex((q) => q.id === current);
+    if (i >= 0) return i;
+    const order = QUESTIONS.findIndex((q) => q.id === current);
+    const next = visible.findIndex((q) => QUESTIONS.findIndex((x) => x.id === q.id) > order);
+    return next >= 0 ? next : visible.length - 1;
+  })();
+  const question = visible[index];
+  const isLast = index === visible.length - 1;
 
   const set = (patch: Partial<Answers>) => {
     setAnswers((a) => ({ ...a, ...patch }));
@@ -154,34 +190,36 @@ export function ApplicationForm() {
       for (const k of Object.keys(patch)) delete next[k as ErrorKey];
       return next;
     });
+    setSummary("");
   };
 
   // Remember progress for this tab (survives a reload).
   useEffect(() => {
     if (result) return;
     try {
-      window.sessionStorage.setItem(
-        STORE_KEY,
-        JSON.stringify({ leadId, step, answers, dob, manual } satisfies Saved),
-      );
+      window.sessionStorage.setItem(STORE_KEY, JSON.stringify({ leadId, q: question.id, answers, dob, manual } satisfies Saved));
     } catch {}
-  }, [leadId, step, answers, dob, manual, result]);
+  }, [leadId, question.id, answers, dob, manual, result]);
 
   useEffect(() => {
     track("apply_start", { locale });
   }, [locale]);
 
+  useEffect(() => () => clearTimeout(pickTimer.current), []);
+
+  // After moving to a new question, put the cursor in it (not on first load, so the
+  // phone keyboard doesn't jump up the moment the page opens).
+  useEffect(() => {
+    if (!moved.current) return;
+    window.scrollTo({ top: 0, behavior: "instant" });
+    const el = cardRef.current?.querySelector<HTMLElement>("input:not([type=hidden]):not(.hidden), select, [aria-pressed=true]") ?? cardRef.current?.querySelector<HTMLElement>("h1");
+    el?.focus({ preventScroll: true });
+  }, [question.id]);
+
   // ---------- Partial saves: record the application even if it's abandoned ----------
-  const full = useCallback(
-    (): Answers => ({ ...answers, dateOfBirth: dobString(dob) || undefined }),
-    [answers, dob],
-  );
-  const hasContact = Boolean(
-    answers.firstName?.trim() ||
-    answers.lastName?.trim() ||
-    answers.email?.trim() ||
-    answers.phone?.trim(),
-  );
+  const full = useCallback((): Answers => ({ ...answers, dateOfBirth: dobString(dob) || undefined }), [answers, dob]);
+  const hasContact = Boolean(answers.firstName?.trim() || answers.lastName?.trim() || answers.email?.trim() || answers.phone?.trim());
+  const sectionsDone = question.section;
 
   const send = useCallback(
     (stepsDone: number, beacon = false) => {
@@ -190,28 +228,15 @@ export function ApplicationForm() {
         leadId,
         stage: "partial",
         step: stepsDone,
-        data: {
-          ...full(),
-          locale,
-          company: honeypot,
-          attribution: readAttribution(),
-        },
+        data: { ...full(), locale, company: honeypot, attribution: readAttribution() },
       });
       if (body === lastSent.current) return;
       lastSent.current = body;
       if (beacon && typeof navigator.sendBeacon === "function") {
-        navigator.sendBeacon(
-          "/api/leads",
-          new Blob([body], { type: "application/json" }),
-        );
+        navigator.sendBeacon("/api/leads", new Blob([body], { type: "application/json" }));
         return;
       }
-      fetch("/api/leads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body,
-        keepalive: true,
-      })
+      fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true })
         .then((r) => r.ok && setSaved(true))
         .catch(() => (lastSent.current = ""));
     },
@@ -221,115 +246,127 @@ export function ApplicationForm() {
   // Save a moment after they stop typing…
   useEffect(() => {
     if (!hasContact || result) return;
-    const timer = setTimeout(() => send(step), AUTOSAVE_MS);
+    const timer = setTimeout(() => send(sectionsDone), AUTOSAVE_MS);
     return () => clearTimeout(timer);
-  }, [answers, dob, step, hasContact, result, send]);
+  }, [answers, dob, sectionsDone, hasContact, result, send]);
 
   // …and immediately if they close or leave the tab.
   useEffect(() => {
-    const flush = () =>
-      document.visibilityState === "hidden" && send(step, true);
-    const leave = () => send(step, true);
+    const flush = () => document.visibilityState === "hidden" && send(sectionsDone, true);
+    const leave = () => send(sectionsDone, true);
     document.addEventListener("visibilitychange", flush);
     window.addEventListener("pagehide", leave);
     return () => {
       document.removeEventListener("visibilitychange", flush);
       window.removeEventListener("pagehide", leave);
     };
-  }, [send, step]);
+  }, [send, sectionsDone]);
 
-  // ---------- Validation ----------
-  function validate(s: number): Errors {
-    const a = full();
+  // ---------- Validation, one question at a time ----------
+  function validate(id: QId, a: Answers = full()): Errors {
     const e: Errors = {};
+    const msg = (k: string) => (t.errors as Record<string, string>)[k];
     const bad = (k: FieldName) => !FIELD_RULES[k].safeParse(a[k] ?? "").success;
-    for (const k of STEP_FIELDS[s]) {
-      if (
-        k === "unit" ||
-        k === "employer" ||
-        k === "jobTitle" ||
-        k === "residenceMonths" ||
-        k === "employmentMonths"
-      )
-        continue;
-      if (k === "residenceYears") {
-        if (bad("residenceYears") || bad("residenceMonths"))
-          e.residence = t.errors.residence;
-        continue;
-      }
-      if (k === "employmentYears") {
-        if (bad("employmentYears") || bad("employmentMonths"))
-          e.employmentTime = t.errors.residence;
-        continue;
-      }
-      if (k === "dateOfBirth") {
+    const check = (...keys: FieldName[]) => keys.forEach((k) => bad(k) && (e[k] = msg(k)));
+    switch (id) {
+      case "vehicle":
+      case "credit":
+      case "email":
+      case "phone":
+      case "housing":
+      case "housingCost":
+      case "employment":
+      case "income":
+        check(id);
+        break;
+      case "budget": // the slider can't hold an invalid amount
+        break;
+      case "name":
+        check("firstName", "lastName");
+        break;
+      case "address":
+        check("street", "city", "province", "postalCode");
+        if (Boolean(process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY) && !manual && (e.street || e.city || e.province || e.postalCode)) {
+          for (const k of ["street", "city", "province", "postalCode"] as const) delete e[k];
+          e.address = t.errors.address;
+        }
+        break;
+      case "residence":
+        if (bad("residenceYears") || bad("residenceMonths")) e.residence = t.errors.residence;
+        break;
+      case "dateOfBirth": {
         const v = dobString(dob);
         if (!v) e.dateOfBirth = t.errors.dateOfBirth;
         else if (ageOn(v) < 18) e.dateOfBirth = t.errors.underage;
-        continue;
+        break;
       }
-      if (bad(k)) e[k] = (t.errors as Record<string, string>)[k];
-    }
-    if (
-      s === 2 &&
-      Boolean(process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY) &&
-      !manual &&
-      (e.street || e.city || e.province || e.postalCode)
-    ) {
-      e.address = t.errors.address;
-      for (const k of ["street", "city", "province", "postalCode"] as const)
-        delete e[k];
-    }
-    if (s === 3) {
-      if (a.employment && EMPLOYED.has(a.employment)) {
+      case "employer":
         if (!a.employer?.trim()) e.employer = t.errors.employer;
         if (!a.jobTitle?.trim()) e.jobTitle = t.errors.jobTitle;
-      }
-      if (!a.consent) e.consent = t.errors.consent;
+        break;
+      case "employmentTime":
+        if (bad("employmentYears") || bad("employmentMonths")) e.employmentTime = t.errors.residence;
+        break;
+      case "consent":
+        if (!a.consent) e.consent = t.errors.consent;
+        break;
     }
     return e;
   }
 
-  const focusFirstError = () =>
+  const showErrors = (e: Errors) => {
+    setErrors(e);
     requestAnimationFrame(() => {
-      const el = cardRef.current?.querySelector<HTMLElement>(
-        '[aria-invalid="true"], fieldset[aria-describedby*="err"] input',
-      );
+      const el = cardRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
       el?.focus({ preventScroll: true });
-      el?.scrollIntoView({ block: "center", behavior: "smooth" });
     });
+  };
 
-  const goTo = (s: number) => {
-    setStep(s);
+  const goTo = (id: QId, direction: "forward" | "back") => {
+    moved.current = true;
+    setDir(direction);
+    setCurrent(id);
     setErrors({});
     setSummary("");
-    requestAnimationFrame(() =>
-      cardRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }),
-    );
+  };
+
+  /** Move past `from`, given the answers as they now stand. */
+  const advance = (from: Question, a: Answers) => {
+    const list = visibleFor(a);
+    const next = list[list.findIndex((q) => q.id === from.id) + 1];
+    if (!next) return;
+    track("apply_question", { question: from.id, index: list.findIndex((q) => q.id === from.id) + 1, locale });
+    if (next.section > from.section) {
+      track("apply_step", { step: SECTION_NAMES[from.section], index: from.section + 1, locale });
+      send(next.section);
+    }
+    if (from.id === "phone") track("lead_contact_captured", { locale });
+    goTo(next.id, "forward");
   };
 
   const next = () => {
-    const e = validate(step);
-    if (Object.keys(e).length) {
-      setErrors(e);
-      setSummary(t.errors.summary);
-      focusFirstError();
-      return;
-    }
-    track("apply_step", { step: STEP_NAMES[step], index: step + 1, locale });
-    if (step === 1) track("lead_contact_captured", { locale });
-    send(step + 1);
-    goTo(step + 1);
+    const e = validate(question.id);
+    if (Object.keys(e).length) return showErrors(e);
+    advance(question, full());
+  };
+
+  const back = () => {
+    clearTimeout(pickTimer.current);
+    if (index > 0) goTo(visible[index - 1].id, "back");
+  };
+
+  /** A tap on a choice answers the question and moves on. */
+  const pick = (patch: Partial<Answers>) => {
+    set(patch);
+    clearTimeout(pickTimer.current);
+    const from = question;
+    const a = { ...full(), ...patch };
+    pickTimer.current = setTimeout(() => advance(from, a), PICK_DELAY_MS);
   };
 
   const submit = async () => {
-    const e = validate(3);
-    if (Object.keys(e).length) {
-      setErrors(e);
-      setSummary(t.errors.summary);
-      focusFirstError();
-      return;
-    }
+    const e = validate("consent");
+    if (Object.keys(e).length) return showErrors(e);
     setSubmitting(true);
     setSummary("");
     try {
@@ -340,32 +377,16 @@ export function ApplicationForm() {
           leadId,
           stage: "complete",
           step: 4,
-          data: {
-            ...full(),
-            locale,
-            company: honeypot,
-            attribution: readAttribution(),
-          },
+          data: { ...full(), locale, company: honeypot, attribution: readAttribution() },
         }),
       });
       const json = await res.json().catch(() => ({}));
       if (res.status === 422 && json.fields) {
-        // Send them back to the first step with a problem.
+        // Take them back to the first question with a problem.
         const keys = Object.keys(json.fields) as FieldName[];
-        const target = STEP_FIELDS.findIndex((fs) =>
-          fs.some((k) => keys.includes(k)),
-        );
-        if (target >= 0 && target !== step) setStep(target);
-        setErrors(
-          Object.fromEntries(
-            keys.map((k) => [
-              k,
-              (t.errors as Record<string, string>)[k] ?? json.fields[k],
-            ]),
-          ),
-        );
-        setSummary(t.errors.summary);
-        focusFirstError();
+        const target = visible.find((q) => keys.some((k) => questionFor(k) === q.id));
+        if (target) goTo(target.id, "back");
+        setTimeout(() => showErrors(Object.fromEntries(keys.map((k) => [k, (t.errors as Record<string, string>)[k] ?? json.fields[k]]))));
         return;
       }
       if (!res.ok) throw new Error();
@@ -381,9 +402,7 @@ export function ApplicationForm() {
         employment: answers.employment,
         locale,
       });
-      requestAnimationFrame(() =>
-        window.scrollTo({ top: 0, behavior: "smooth" }),
-      );
+      requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" }));
     } catch {
       setSummary(t.errors.network);
     } finally {
@@ -391,6 +410,7 @@ export function ApplicationForm() {
     }
   };
 
+  // ---------- Field helpers ----------
   const address: Address = {
     street: answers.street ?? "",
     unit: answers.unit ?? "",
@@ -403,70 +423,49 @@ export function ApplicationForm() {
     value: String(n),
     label: `${n} ${n === 1 ? (locale === "fr" ? "an" : "year") : locale === "fr" ? "ans" : "years"}`,
   }));
-  const months = range(0, 11).map((n) => ({
-    value: String(n),
-    label: `${n} ${locale === "fr" ? "mois" : n === 1 ? "month" : "months"}`,
-  }));
+  const months = range(0, 11).map((n) => ({ value: String(n), label: `${n} ${locale === "fr" ? "mois" : n === 1 ? "month" : "months"}` }));
   const thisYear = new Date().getFullYear();
   const monthNames = range(1, 12).map((m) => ({
     value: String(m),
-    label: new Intl.DateTimeFormat(locale === "fr" ? "fr-CA" : "en-CA", {
-      month: "long",
-      timeZone: "UTC",
-    }).format(new Date(Date.UTC(2000, m - 1, 1))),
+    label: new Intl.DateTimeFormat(locale === "fr" ? "fr-CA" : "en-CA", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2000, m - 1, 1))),
   }));
   const setDobPart = (part: keyof Dob) => (v: string) => {
     setDob((d) => ({ ...d, [part]: v }));
     setErrors((e) => ({ ...e, dateOfBirth: undefined }));
   };
-  const dobDay = {
-    label: locale === "fr" ? "Jour" : "Day",
-    name: "dobDay",
-    autoComplete: "bday-day",
-    value: dob.d,
-    onChange: setDobPart("d"),
-    options: range(1, 31).map((n) => ({ value: String(n), label: String(n) })),
-  };
-  const dobMonth = {
-    label: locale === "fr" ? "Mois" : "Month",
-    name: "dobMonth",
-    autoComplete: "bday-month",
-    value: dob.m,
-    onChange: setDobPart("m"),
-    options: monthNames,
-  };
+  const dobDay = { label: locale === "fr" ? "Jour" : "Day", name: "dobDay", autoComplete: "bday-day", value: dob.d, onChange: setDobPart("d"), options: range(1, 31).map((n) => ({ value: String(n), label: String(n) })) };
+  const dobMonth = { label: locale === "fr" ? "Mois" : "Month", name: "dobMonth", autoComplete: "bday-month", value: dob.m, onChange: setDobPart("m"), options: monthNames };
   const dobYear = {
     label: locale === "fr" ? "Année" : "Year",
     name: "dobYear",
     autoComplete: "bday-year",
     value: dob.y,
     onChange: setDobPart("y"),
-    options: range(thisYear - 100, thisYear - 18)
-      .reverse()
-      .map((n) => ({ value: String(n), label: String(n) })),
+    options: range(thisYear - 100, thisYear - 18).reverse().map((n) => ({ value: String(n), label: String(n) })),
   };
+  const timeParts = (y: "residenceYears" | "employmentYears", m: "residenceMonths" | "employmentMonths", err: "residence" | "employmentTime") => [
+    { label: f.years, name: y, value: answers[y] ?? "", onChange: (v: string) => (set({ [y]: v }), setErrors((e) => ({ ...e, [err]: undefined }))), options: years },
+    { label: f.months, name: m, value: answers[m] ?? "", onChange: (v: string) => (set({ [m]: v }), setErrors((e) => ({ ...e, [err]: undefined }))), options: months },
+  ];
   const budget = Number(answers.budget ?? 400);
   const fill = ((budget - BUDGET_MIN) / (BUDGET_MAX - BUDGET_MIN)) * 100;
+  const name = answers.firstName?.trim() ?? "";
+  const copy = t.q[question.id];
+  const title = question.id === "employer" && answers.employment === "self-employed" ? t.q.employer.titleBusiness : fmt(copy.title, { name });
+  const usesTiles = ["vehicle", "credit", "housing", "employment"].includes(question.id);
+  const progress = fmt(t.progress, { n: index + 1, total: visible.length });
 
   return (
     <div className="min-h-dvh bg-surface">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <Logo
-            className="h-7 w-auto"
-            href={ROUTES[locale].home}
-            label={dict.common.home}
-            priority
-          />
+          <Logo className="h-7 w-auto" href={ROUTES[locale].home} label={dict.common.home} priority />
           <div className="flex items-center gap-1 sm:gap-3">
             <span className="hidden items-center gap-1.5 text-[14px] font-semibold text-success-700 sm:inline-flex">
               <Lock className="size-4" aria-hidden /> {t.secure}
             </span>
             <LanguageSwitch />
-            <Link
-              href={ROUTES[locale].home}
-              className="rounded-lg px-2.5 py-2 text-[14px] font-semibold text-body hover:bg-surface hover:text-ink"
-            >
+            <Link href={ROUTES[locale].home} className="rounded-lg px-2.5 py-2 text-[14px] font-semibold text-body hover:bg-surface hover:text-ink">
               {t.exit}
             </Link>
           </div>
@@ -475,557 +474,311 @@ export function ApplicationForm() {
 
       {!result && (
         <div className="border-b border-success-600/15 bg-success-50">
-          <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
+          <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3 sm:px-6">
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-success-600 text-white">
               <ShieldCheck className="size-5" aria-hidden />
             </span>
             <p className="text-[14.5px] leading-snug text-success-700 sm:text-[15px]">
-              <strong className="font-bold">{t.soft.banner}</strong>{" "}
-              <span className="hidden sm:inline">{t.soft.bannerSub}</span>
+              <strong className="font-bold">{t.soft.banner}</strong> <span className="hidden sm:inline">{t.soft.bannerSub}</span>
             </p>
           </div>
         </div>
       )}
 
-      <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
-        <div
-          ref={cardRef}
-          className="scroll-mt-4 rounded-2xl bg-white shadow-[0_1px_3px_rgb(11_27_51/0.06)] ring-1 ring-line"
-        >
-          {result ? (
+      {result ? (
+        <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-10">
+          <div className="rounded-2xl bg-white shadow-[0_1px_3px_rgb(11_27_51/0.06)] ring-1 ring-line">
             <Done answers={answers} />
-          ) : (
-            <>
-              {/* Progress */}
-              <div className="border-b border-line px-5 py-4 sm:px-8">
-                <div className="flex items-center justify-between text-[13px] font-semibold">
-                  <span className="text-body">
-                    {fmt(t.progress, { n: step + 1, total: 4 })}
-                  </span>
-                  {saved && (
-                    <span
-                      className="inline-flex items-center gap-1.5 text-success-700"
-                      role="status"
-                    >
-                      <CloudCheck className="size-4" aria-hidden /> {t.saved}
-                    </span>
+          </div>
+        </main>
+      ) : (
+        <main className="mx-auto max-w-2xl px-4 pt-5 pb-10 sm:px-6 sm:pt-8">
+          {/* Back, where you are, and saved status */}
+          <div className="flex h-10 items-center justify-between gap-3">
+            {index > 0 ? (
+              <button type="button" onClick={back} className="-ml-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-[15px] font-semibold text-brand-700 hover:bg-white">
+                <ArrowLeft className="size-4" aria-hidden /> {t.back}
+              </button>
+            ) : (
+              <span />
+            )}
+            <span className="flex items-center gap-3 text-[13px] font-semibold">
+              {saved && (
+                <span className="inline-flex items-center gap-1.5 text-success-700" role="status">
+                  <CloudCheck className="size-4" aria-hidden /> <span className="hidden sm:inline">{t.saved}</span>
+                </span>
+              )}
+              <span className="text-muted tabular-nums">{progress}</span>
+            </span>
+          </div>
+          <div
+            className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"
+            role="progressbar"
+            aria-label={progress}
+            aria-valuemin={1}
+            aria-valuemax={visible.length}
+            aria-valuenow={index + 1}
+          >
+            <div className="h-full rounded-full bg-brand-600 transition-[width] duration-500 ease-out" style={{ width: `${((index + 1) / visible.length) * 100}%` }} />
+          </div>
+
+          <div ref={cardRef} className="mt-5 rounded-2xl bg-white px-5 py-7 shadow-[0_1px_3px_rgb(11_27_51/0.06)] ring-1 ring-line sm:px-10 sm:py-10">
+            <form
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (isLast) submit();
+                else next();
+              }}
+            >
+              <div key={question.id} className={dir === "forward" ? "animate-[q-forward_0.32s_ease-out_both]" : "animate-[q-back_0.32s_ease-out_both]"}>
+                <h1 id="question-title" tabIndex={-1} className="text-[1.65rem] leading-tight font-extrabold outline-none sm:text-[2.1rem]">
+                  {title}
+                </h1>
+                <p className="mt-2 text-[15.5px] leading-relaxed text-body">{copy.help}</p>
+
+                {summary && (
+                  <p role="alert" className="mt-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-[15px] font-medium text-red-700">
+                    {summary}
+                  </p>
+                )}
+
+                <div className="mt-7 space-y-5">
+                  {question.id === "vehicle" && (
+                    <ChoiceTiles
+                      layout="tiles"
+                      labelledBy="question-title"
+                      errorId="vehicle-err"
+                      value={answers.vehicle ?? ""}
+                      onPick={(v) => pick({ vehicle: v })}
+                      error={errors.vehicle}
+                      options={VEHICLE_IDS.map((v) => ({ value: v, label: t.options.vehicle[v], icon: VEHICLE_ICONS[v] }))}
+                    />
                   )}
-                </div>
-                <ol
-                  className="mt-3 grid grid-cols-4 gap-2"
-                  aria-label={fmt(t.progress, { n: step + 1, total: 4 })}
-                >
-                  {t.steps.map((name, i) => (
-                    <li
-                      key={name}
-                      aria-current={i === step ? "step" : undefined}
-                    >
-                      <span
-                        className={`block h-1.5 rounded-full ${i < step ? "bg-brand-600" : i === step ? "bg-brand-500" : "bg-line"}`}
+
+                  {question.id === "budget" && (
+                    <div className="rounded-2xl bg-surface px-5 py-6 ring-1 ring-line sm:px-7">
+                      <label htmlFor="budget" className="sr-only">
+                        {f.budget}
+                      </label>
+                      <p className="text-center font-display text-4xl font-extrabold text-ink tabular-nums sm:text-5xl" aria-hidden>
+                        {cad(budget, 0, locale)}
+                        <span className="text-xl font-bold text-muted sm:text-2xl"> / {dict.money.mo}</span>
+                      </p>
+                      <input
+                        id="budget"
+                        type="range"
+                        className="range mt-5"
+                        min={BUDGET_MIN}
+                        max={BUDGET_MAX}
+                        step={BUDGET_STEP}
+                        value={budget}
+                        onChange={(e) => set({ budget: e.target.value })}
+                        aria-valuetext={fmt(f.budgetValue, { amount: cad(budget, 0, locale) })}
+                        style={{ ["--fill" as string]: `${fill}%` }}
                       />
-                      <span
-                        className={`mt-1.5 hidden items-center gap-1 text-[13px] font-semibold sm:flex ${i <= step ? "text-ink" : "text-muted"}`}
-                      >
-                        {i < step && (
-                          <Check
-                            className="size-3.5 text-brand-600"
-                            strokeWidth={3}
-                            aria-hidden
-                          />
-                        )}
-                        {name}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-
-              <form
-                noValidate
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (step < 3) next();
-                  else submit();
-                }}
-                className="px-5 py-6 sm:px-8 sm:py-8"
-              >
-                <div
-                  key={step}
-                  className="animate-[fade-up_0.35s_ease-out_both]"
-                >
-                  <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-success-50 px-3 py-1 text-[13px] font-semibold text-success-700 ring-1 ring-success-600/20">
-                    <ShieldCheck className="size-3.5" aria-hidden />{" "}
-                    {t.soft.pill}
-                  </p>
-                  <h1 className="text-[1.6rem] leading-tight font-bold sm:text-3xl">
-                    {t.titles[step]}
-                  </h1>
-                  <p className="mt-2 text-[15.5px] leading-relaxed text-body">
-                    {t.intros[step]}
-                  </p>
-
-                  {summary && (
-                    <p
-                      role="alert"
-                      className="mt-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-[15px] font-medium text-red-700"
-                    >
-                      {summary}
-                    </p>
+                      <div className="mt-1 flex justify-between text-[13px] text-muted">
+                        <span>{cad(BUDGET_MIN, 0, locale)}</span>
+                        <span>{cad(BUDGET_MAX, 0, locale)}+</span>
+                      </div>
+                    </div>
                   )}
 
-                  <div className="mt-7 space-y-7">
-                    {step === 0 && (
-                      <>
-                        <RadioCards
-                          legend={f.vehicle}
-                          name="vehicle"
-                          value={answers.vehicle ?? ""}
-                          onChange={(v) => set({ vehicle: v })}
-                          error={errors.vehicle}
-                          options={VEHICLE_IDS.map((v) => ({
-                            value: v,
-                            label: t.options.vehicle[v],
-                            icon: VEHICLE_ICONS[v],
-                          }))}
-                        />
-                        <div>
-                          <div className="flex items-baseline justify-between gap-4">
-                            <label
-                              htmlFor="budget"
-                              className="text-[15px] font-semibold text-ink"
-                            >
-                              {f.budget}
-                            </label>
-                            <span className="font-display text-xl font-bold whitespace-nowrap text-ink tabular-nums">
-                              {fmt(f.budgetValue, {
-                                amount: cad(budget, 0, locale),
-                              })}
-                            </span>
-                          </div>
+                  {question.id === "credit" && (
+                    <ChoiceTiles
+                      labelledBy="question-title"
+                      errorId="credit-err"
+                      value={answers.credit ?? ""}
+                      onPick={(v) => pick({ credit: v })}
+                      error={errors.credit}
+                      options={CREDIT_TIERS.map((c) => ({
+                        value: c.id,
+                        label: dict.credit[c.id as keyof typeof dict.credit] as string,
+                        sub: (dict.credit.ranges as Record<string, string>)[c.id],
+                      }))}
+                    />
+                  )}
+
+                  {question.id === "name" && (
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      <TextInput label={f.firstName} name="firstName" autoComplete="given-name" value={answers.firstName ?? ""} onChange={(v) => set({ firstName: v })} error={errors.firstName} />
+                      <TextInput label={f.lastName} name="lastName" autoComplete="family-name" value={answers.lastName ?? ""} onChange={(v) => set({ lastName: v })} error={errors.lastName} />
+                    </div>
+                  )}
+
+                  {question.id === "email" && (
+                    <TextInput label={f.email} name="email" type="email" autoComplete="email" inputMode="email" value={answers.email ?? ""} onChange={(v) => set({ email: v })} error={errors.email} />
+                  )}
+
+                  {question.id === "phone" && (
+                    <>
+                      <TextInput
+                        label={f.phone}
+                        name="phone"
+                        type="tel"
+                        autoComplete="tel-national"
+                        inputMode="tel"
+                        placeholder="(416) 555-0123"
+                        value={answers.phone ?? ""}
+                        onChange={(v) => set({ phone: formatPhone(v) })}
+                        error={errors.phone}
+                      />
+                      <p className="flex gap-2.5 rounded-lg bg-surface px-4 py-3 text-[14px] leading-relaxed text-body ring-1 ring-line">
+                        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden /> {t.saveNote}
+                      </p>
+                    </>
+                  )}
+
+                  {question.id === "address" && (
+                    <AddressField
+                      locale={locale}
+                      t={t}
+                      value={address}
+                      onChange={(patch) => set(patch)}
+                      manual={manual}
+                      setManual={setManual}
+                      errors={{ address: errors.address, street: errors.street, city: errors.city, province: errors.province, postalCode: errors.postalCode }}
+                    />
+                  )}
+
+                  {question.id === "housing" && (
+                    <ChoiceTiles
+                      labelledBy="question-title"
+                      errorId="housing-err"
+                      value={answers.housing ?? ""}
+                      onPick={(v) => pick({ housing: v })}
+                      error={errors.housing}
+                      options={HOUSING_IDS.map((h) => ({ value: h, label: t.options.housing[h] }))}
+                    />
+                  )}
+
+                  {question.id === "housingCost" && (
+                    <MoneyInput label={f.housingCost} name="housingCost" value={answers.housingCost ?? ""} onChange={(v) => set({ housingCost: v })} error={errors.housingCost} />
+                  )}
+
+                  {question.id === "residence" && <SelectGroup legend={f.timeAtAddress} error={errors.residence} parts={timeParts("residenceYears", "residenceMonths", "residence")} />}
+
+                  {question.id === "dateOfBirth" && (
+                    <SelectGroup legend={f.dateOfBirth} error={errors.dateOfBirth} parts={locale === "fr" ? [dobDay, dobMonth, dobYear] : [dobMonth, dobDay, dobYear]} />
+                  )}
+
+                  {question.id === "employment" && (
+                    <ChoiceTiles
+                      labelledBy="question-title"
+                      errorId="employment-err"
+                      value={answers.employment ?? ""}
+                      onPick={(v) => pick({ employment: v })}
+                      error={errors.employment}
+                      options={EMPLOYMENT_IDS.map((e) => ({ value: e, label: t.options.employment[e] }))}
+                    />
+                  )}
+
+                  {question.id === "employer" && (
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      <TextInput
+                        label={answers.employment === "self-employed" ? f.business : f.employer}
+                        name="employer"
+                        autoComplete="organization"
+                        value={answers.employer ?? ""}
+                        onChange={(v) => set({ employer: v })}
+                        error={errors.employer}
+                      />
+                      <TextInput label={f.jobTitle} name="jobTitle" autoComplete="organization-title" value={answers.jobTitle ?? ""} onChange={(v) => set({ jobTitle: v })} error={errors.jobTitle} />
+                    </div>
+                  )}
+
+                  {question.id === "employmentTime" && (
+                    <SelectGroup legend={f.timeWithIncome} error={errors.employmentTime} parts={timeParts("employmentYears", "employmentMonths", "employmentTime")} />
+                  )}
+
+                  {question.id === "income" && <MoneyInput label={f.income} help={f.incomeHelp} name="income" value={answers.income ?? ""} onChange={(v) => set({ income: v })} error={errors.income} />}
+
+                  {question.id === "consent" && (
+                    <>
+                      <div className="space-y-4 rounded-xl bg-surface p-4 ring-1 ring-line sm:p-5">
+                        <label className="flex cursor-pointer gap-3">
                           <input
-                            id="budget"
-                            type="range"
-                            className="range mt-3"
-                            min={BUDGET_MIN}
-                            max={BUDGET_MAX}
-                            step={BUDGET_STEP}
-                            value={budget}
-                            onChange={(e) => set({ budget: e.target.value })}
-                            aria-valuetext={fmt(f.budgetValue, {
-                              amount: cad(budget, 0, locale),
-                            })}
-                            style={{ ["--fill" as string]: `${fill}%` }}
+                            type="checkbox"
+                            checked={Boolean(answers.consent)}
+                            onChange={(e) => (setAnswers((a) => ({ ...a, consent: e.target.checked })), setErrors((er) => ({ ...er, consent: undefined })))}
+                            aria-invalid={Boolean(errors.consent) || undefined}
+                            aria-describedby={errors.consent ? "consent-err" : undefined}
+                            className="mt-0.5 size-5 shrink-0 accent-brand-600"
                           />
-                          <div className="mt-1 flex justify-between text-[13px] text-muted">
-                            <span>{cad(BUDGET_MIN, 0, locale)}</span>
-                            <span>{cad(BUDGET_MAX, 0, locale)}+</span>
-                          </div>
-                        </div>
-                        <RadioCards
-                          legend={f.credit}
-                          help={f.creditHelp}
-                          name="credit"
-                          columns="grid-cols-1 sm:grid-cols-2"
-                          value={answers.credit ?? ""}
-                          onChange={(v) => set({ credit: v })}
-                          error={errors.credit}
-                          options={CREDIT_TIERS.map((c) => ({
-                            value: c.id,
-                            label: dict.credit[
-                              c.id as keyof typeof dict.credit
-                            ] as string,
-                            sub: (dict.credit.ranges as Record<string, string>)[
-                              c.id
-                            ],
-                          }))}
-                        />
-                      </>
-                    )}
-
-                    {step === 1 && (
-                      <>
-                        <div className="grid gap-5 sm:grid-cols-2">
-                          <TextInput
-                            label={f.firstName}
-                            name="firstName"
-                            autoComplete="given-name"
-                            value={answers.firstName ?? ""}
-                            onChange={(v) => set({ firstName: v })}
-                            error={errors.firstName}
+                          <span className="text-[14px] leading-relaxed text-body">
+                            {fmt(t.consent, { company: site.legalName, email: site.privacyEmail })}{" "}
+                            <Link href={ROUTES[locale].privacy} target="_blank" className="font-semibold text-brand-700 underline underline-offset-2">
+                              {t.privacyLink}
+                            </Link>
+                          </span>
+                        </label>
+                        {errors.consent && (
+                          <p id="consent-err" className="pl-8 text-[14px] font-medium text-red-600">
+                            {errors.consent}
+                          </p>
+                        )}
+                        <label className="flex cursor-pointer gap-3">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(answers.marketingConsent)}
+                            onChange={(e) => setAnswers((a) => ({ ...a, marketingConsent: e.target.checked }))}
+                            className="mt-0.5 size-5 shrink-0 accent-brand-600"
                           />
-                          <TextInput
-                            label={f.lastName}
-                            name="lastName"
-                            autoComplete="family-name"
-                            value={answers.lastName ?? ""}
-                            onChange={(v) => set({ lastName: v })}
-                            error={errors.lastName}
-                          />
-                        </div>
-                        <TextInput
-                          label={f.email}
-                          name="email"
-                          type="email"
-                          autoComplete="email"
-                          inputMode="email"
-                          value={answers.email ?? ""}
-                          onChange={(v) => set({ email: v })}
-                          error={errors.email}
-                        />
-                        <TextInput
-                          label={f.phone}
-                          help={f.phoneHelp}
-                          name="phone"
-                          type="tel"
-                          autoComplete="tel-national"
-                          inputMode="tel"
-                          placeholder="(416) 555-0123"
-                          value={answers.phone ?? ""}
-                          onChange={(v) => set({ phone: formatPhone(v) })}
-                          error={errors.phone}
-                        />
-                        <p className="flex gap-2.5 rounded-lg bg-surface px-4 py-3 text-[14px] leading-relaxed text-body ring-1 ring-line">
-                          <ShieldCheck
-                            className="mt-0.5 size-4 shrink-0 text-brand-600"
-                            aria-hidden
-                          />{" "}
-                          {t.saveNote}
-                        </p>
-                      </>
-                    )}
-
-                    {step === 2 && (
-                      <>
-                        <AddressField
-                          locale={locale}
-                          t={t}
-                          value={address}
-                          onChange={(patch) => set(patch)}
-                          manual={manual}
-                          setManual={setManual}
-                          errors={{
-                            address: errors.address,
-                            street: errors.street,
-                            city: errors.city,
-                            province: errors.province,
-                            postalCode: errors.postalCode,
-                          }}
-                        />
-                        <RadioCards
-                          legend={f.housing}
-                          name="housing"
-                          columns="grid-cols-2 sm:grid-cols-4"
-                          value={answers.housing ?? ""}
-                          onChange={(v) => set({ housing: v })}
-                          error={errors.housing}
-                          options={HOUSING_IDS.map((h) => ({
-                            value: h,
-                            label: t.options.housing[h],
-                          }))}
-                        />
-                        <div className="grid gap-5 sm:grid-cols-2">
-                          <MoneyInput
-                            label={f.housingCost}
-                            help={f.housingCostHelp}
-                            name="housingCost"
-                            value={answers.housingCost ?? ""}
-                            onChange={(v) => set({ housingCost: v })}
-                            error={errors.housingCost}
-                          />
-                          <SelectGroup
-                            legend={f.timeAtAddress}
-                            error={errors.residence}
-                            parts={[
-                              {
-                                label: f.years,
-                                name: "residenceYears",
-                                value: answers.residenceYears ?? "",
-                                onChange: (v) => (
-                                  set({ residenceYears: v }),
-                                  setErrors((e) => ({
-                                    ...e,
-                                    residence: undefined,
-                                  }))
-                                ),
-                                options: years,
-                              },
-                              {
-                                label: f.months,
-                                name: "residenceMonths",
-                                value: answers.residenceMonths ?? "",
-                                onChange: (v) => (
-                                  set({ residenceMonths: v }),
-                                  setErrors((e) => ({
-                                    ...e,
-                                    residence: undefined,
-                                  }))
-                                ),
-                                options: months,
-                              },
-                            ]}
-                          />
-                        </div>
-                        <SelectGroup
-                          legend={f.dateOfBirth}
-                          error={errors.dateOfBirth}
-                          parts={
-                            locale === "fr"
-                              ? [dobDay, dobMonth, dobYear]
-                              : [dobMonth, dobDay, dobYear]
-                          }
-                        />
-                      </>
-                    )}
-
-                    {step === 3 && (
-                      <>
-                        <SelectInput
-                          label={f.employment}
-                          name="employment"
-                          placeholder={f.choose}
-                          value={answers.employment ?? ""}
-                          onChange={(v) => set({ employment: v })}
-                          error={errors.employment}
-                          options={EMPLOYMENT_IDS.map((e) => ({
-                            value: e,
-                            label: t.options.employment[e],
-                          }))}
-                        />
-                        {answers.employment &&
-                          EMPLOYED.has(answers.employment) && (
-                            <div className="grid gap-5 sm:grid-cols-2">
-                              <TextInput
-                                label={
-                                  answers.employment === "self-employed"
-                                    ? f.business
-                                    : f.employer
-                                }
-                                name="employer"
-                                autoComplete="organization"
-                                value={answers.employer ?? ""}
-                                onChange={(v) => set({ employer: v })}
-                                error={errors.employer}
-                              />
-                              <TextInput
-                                label={f.jobTitle}
-                                name="jobTitle"
-                                autoComplete="organization-title"
-                                value={answers.jobTitle ?? ""}
-                                onChange={(v) => set({ jobTitle: v })}
-                                error={errors.jobTitle}
-                              />
-                            </div>
-                          )}
-                        <div className="grid gap-5 sm:grid-cols-2">
-                          <SelectGroup
-                            legend={f.timeWithIncome}
-                            error={errors.employmentTime}
-                            parts={[
-                              {
-                                label: f.years,
-                                name: "employmentYears",
-                                value: answers.employmentYears ?? "",
-                                onChange: (v) => (
-                                  set({ employmentYears: v }),
-                                  setErrors((e) => ({
-                                    ...e,
-                                    employmentTime: undefined,
-                                  }))
-                                ),
-                                options: years,
-                              },
-                              {
-                                label: f.months,
-                                name: "employmentMonths",
-                                value: answers.employmentMonths ?? "",
-                                onChange: (v) => (
-                                  set({ employmentMonths: v }),
-                                  setErrors((e) => ({
-                                    ...e,
-                                    employmentTime: undefined,
-                                  }))
-                                ),
-                                options: months,
-                              },
-                            ]}
-                          />
-                          <MoneyInput
-                            label={f.income}
-                            help={f.incomeHelp}
-                            name="income"
-                            value={answers.income ?? ""}
-                            onChange={(v) => set({ income: v })}
-                            error={errors.income}
-                          />
-                        </div>
-
-                        <div className="space-y-4 rounded-xl bg-surface p-4 ring-1 ring-line sm:p-5">
-                          <label className="flex cursor-pointer gap-3">
-                            <input
-                              type="checkbox"
-                              checked={Boolean(answers.consent)}
-                              onChange={(e) => (
-                                setAnswers((a) => ({
-                                  ...a,
-                                  consent: e.target.checked,
-                                })),
-                                setErrors((er) => ({
-                                  ...er,
-                                  consent: undefined,
-                                }))
-                              )}
-                              aria-invalid={
-                                Boolean(errors.consent) || undefined
-                              }
-                              className="mt-0.5 size-5 shrink-0 accent-brand-600"
-                            />
-                            <span className="text-[14px] leading-relaxed text-body">
-                              {fmt(t.consent, {
-                                company: site.legalName,
-                                email: site.privacyEmail,
-                              })}{" "}
-                              <Link
-                                href={ROUTES[locale].privacy}
-                                target="_blank"
-                                className="font-semibold text-brand-700 underline underline-offset-2"
-                              >
-                                {t.privacyLink}
-                              </Link>
-                            </span>
-                          </label>
-                          {errors.consent && (
-                            <p className="pl-8 text-[14px] font-medium text-red-600">
-                              {errors.consent}
-                            </p>
-                          )}
-                          <label className="flex cursor-pointer gap-3">
-                            <input
-                              type="checkbox"
-                              checked={Boolean(answers.marketingConsent)}
-                              onChange={(e) =>
-                                setAnswers((a) => ({
-                                  ...a,
-                                  marketingConsent: e.target.checked,
-                                }))
-                              }
-                              className="mt-0.5 size-5 shrink-0 accent-brand-600"
-                            />
-                            <span className="text-[14px] leading-relaxed text-body">
-                              {t.marketing}{" "}
-                              <span className="text-muted">({t.optional})</span>
-                            </span>
-                          </label>
-                        </div>
-                        {/* Honeypot: hidden from people, bots fill it in */}
-                        <input
-                          type="text"
-                          name="company"
-                          tabIndex={-1}
-                          autoComplete="off"
-                          value={honeypot}
-                          onChange={(e) => setHoneypot(e.target.value)}
-                          className="hidden"
-                          aria-hidden
-                        />
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                <div className="mt-9 flex flex-col-reverse gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
-                  {step > 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => goTo(step - 1)}
-                      className={buttonClass("ghost", "lg", "text-body")}
-                    >
-                      <ArrowLeft className="size-4" aria-hidden /> {t.back}
-                    </button>
-                  ) : (
-                    <span className="hidden sm:block" />
+                          <span className="text-[14px] leading-relaxed text-body">
+                            {t.marketing} <span className="text-muted">({t.optional})</span>
+                          </span>
+                        </label>
+                      </div>
+                      {/* Honeypot: hidden from people, bots fill it in */}
+                      <input type="text" name="company" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} className="hidden" aria-hidden />
+                    </>
                   )}
-                  <div className="flex flex-col items-stretch gap-2 sm:items-end">
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className={buttonClass(
-                        "primary",
-                        "lg",
-                        "w-full sm:w-auto sm:min-w-52",
-                      )}
-                    >
-                      {step < 3
-                        ? t.continue
-                        : submitting
-                          ? t.submitting
-                          : t.submit}
-                      {!submitting && (
-                        <ArrowRight className="size-4" aria-hidden />
-                      )}
-                    </button>
-                    <p className="flex items-center justify-center gap-1.5 text-[13px] font-semibold text-success-700 sm:justify-end">
-                      <ShieldCheck className="size-3.5" aria-hidden />{" "}
-                      {t.soft.submitNote}
-                    </p>
-                  </div>
                 </div>
-              </form>
-            </>
-          )}
-        </div>
 
-        <Trust done={Boolean(result)} />
-      </main>
+                {/* Typed answers need a button. A tapped choice moves on by itself, so its
+                    button only shows once there's an answer to keep (after Back, or a pre-fill). */}
+                {(!usesTiles || answers[question.id as FieldName] || errors[question.id as ErrorKey]) && (
+                  <div className="mt-8 flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center sm:gap-4">
+                    <button type="submit" disabled={submitting} className={buttonClass("primary", "lg", "w-full sm:w-auto sm:min-w-48")}>
+                      {isLast ? (submitting ? t.submitting : t.submit) : t.continue}
+                      {!submitting && <ArrowRight className="size-4" aria-hidden />}
+                    </button>
+                    {!isLast && <p className="hidden text-[13px] text-muted sm:block">{t.pressEnter}</p>}
+                  </div>
+                )}
+              </div>
+            </form>
+          </div>
+
+          <Reassurance />
+        </main>
+      )}
     </div>
   );
 }
 
-function Trust({ done }: { done: boolean }) {
-  const a = useDict().apply;
-  const t = a.trust;
+/** The short trust line under every question. */
+function Reassurance() {
+  const t = useDict().apply.trust;
   return (
-    <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
-      {!done && (
-        <div className="rounded-2xl bg-success-50 p-5 ring-1 ring-success-600/20 sm:p-6">
-          <span className="grid size-11 place-items-center rounded-full bg-success-600 text-white">
-            <ShieldCheck className="size-6" aria-hidden />
-          </span>
-          <h2 className="mt-3 text-lg font-bold text-success-700">
-            {a.soft.title}
-          </h2>
-          <p className="mt-1.5 text-[14.5px] leading-relaxed text-ink">
-            {a.soft.body}
-          </p>
-        </div>
-      )}
-      <div className="rounded-2xl bg-white p-5 ring-1 ring-line sm:p-6">
-        <h2 className="text-[17px] font-bold">{t.title}</h2>
-        <ul className="mt-4 space-y-3">
-          {t.items.map((item) => (
-            <li
-              key={item}
-              className="flex items-start gap-2.5 text-[15px] text-ink"
-            >
-              <CheckCircle2
-                className="mt-0.5 size-5 shrink-0 text-success-600"
-                aria-hidden
-              />{" "}
-              {item}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-5 flex gap-2.5 border-t border-line pt-4 text-[13.5px] leading-relaxed text-body">
-          <Lock className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden />{" "}
-          {t.secure}
-        </p>
-      </div>
-      <p className="flex items-center justify-center gap-2 text-[14px] text-body">
-        <Mail className="size-4 text-muted" aria-hidden />
+    <div className="mt-6 space-y-4 text-center">
+      <ul className="flex flex-wrap justify-center gap-x-5 gap-y-2">
+        {t.items.map((item) => (
+          <li key={item} className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink/80">
+            <CheckCircle2 className="size-4 text-success-600" aria-hidden /> {item}
+          </li>
+        ))}
+      </ul>
+      <p className="mx-auto flex max-w-md items-start justify-center gap-2 text-[13px] leading-relaxed text-muted">
+        <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {t.secure}
+      </p>
+      <p className="flex items-center justify-center gap-2 text-[13px] text-muted">
+        <Mail className="size-3.5" aria-hidden />
         <a href={`mailto:${site.email}`} className="hover:text-ink">
           {fmt(t.help, { email: site.email })}
         </a>
       </p>
-    </aside>
+    </div>
   );
 }
 
@@ -1039,34 +792,19 @@ function Done({ answers }: { answers: Answers }) {
       <span className="grid size-14 place-items-center rounded-full bg-success-50 text-success-600">
         <Check className="size-7" strokeWidth={3} aria-hidden />
       </span>
-      <p className="mt-5 text-[14px] font-bold tracking-[0.06em] text-success-700 uppercase">
-        {r.received}
-      </p>
-      <h1 className="mt-1 text-[1.75rem] leading-tight font-bold sm:text-4xl">
-        {fmt(r.done, { name: answers.firstName ?? "" })}
-      </h1>
+      <p className="mt-5 text-[14px] font-bold tracking-[0.06em] text-success-700 uppercase">{r.received}</p>
+      <h1 className="mt-1 text-[1.75rem] leading-tight font-bold sm:text-4xl">{fmt(r.done, { name: answers.firstName ?? "" })}</h1>
 
-      <div
-        className={
-          video
-            ? "mt-7 grid gap-8 md:grid-cols-[17rem_minmax(0,1fr)] md:items-start"
-            : ""
-        }
-      >
+      <div className={video ? "mt-7 grid gap-8 md:grid-cols-[17rem_minmax(0,1fr)] md:items-start" : ""}>
         {video && <ThankYouVideo files={video} />}
         <div>
-          <h2 className={`${video ? "" : "mt-9 "}text-lg font-bold`}>
-            {r.nextTitle}
-          </h2>
+          <h2 className={`${video ? "" : "mt-9 "}text-lg font-bold`}>{r.nextTitle}</h2>
           <ol className="mt-4 space-y-4">
             {r.steps.map(([lead, rest], i) => (
               <li key={lead} className="flex gap-3.5">
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-600 font-display text-[13px] font-bold text-white">
-                  {i + 1}
-                </span>
+                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-600 font-display text-[13px] font-bold text-white">{i + 1}</span>
                 <p className="text-[15.5px] leading-relaxed text-body">
-                  <strong className="text-ink">{lead}</strong>{" "}
-                  {fmt(rest, { phone: answers.phone ?? "" })}
+                  <strong className="text-ink">{lead}</strong> {fmt(rest, { phone: answers.phone ?? "" })}
                 </p>
               </li>
             ))}
@@ -1076,17 +814,11 @@ function Done({ answers }: { answers: Answers }) {
 
       <div className="mt-9 flex flex-col gap-3 sm:flex-row">
         {site.phone && (
-          <a
-            href={`tel:${site.phone.replace(/[^\d+]/g, "")}`}
-            className={buttonClass("primary", "lg")}
-          >
+          <a href={`tel:${site.phone.replace(/[^\d+]/g, "")}`} className={buttonClass("primary", "lg")}>
             <Phone className="size-4" aria-hidden /> {r.call}
           </a>
         )}
-        <Link
-          href={ROUTES[locale].home}
-          className={buttonClass("secondary", "lg")}
-        >
+        <Link href={ROUTES[locale].home} className={buttonClass("secondary", "lg")}>
           {r.home}
         </Link>
       </div>
