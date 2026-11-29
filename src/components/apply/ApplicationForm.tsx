@@ -231,12 +231,16 @@ export function ApplicationForm({ phoneCheck = false }: { phoneCheck?: boolean }
 
   useEffect(() => () => clearTimeout(pickTimer.current), []);
 
-  // After moving to a new question, put the cursor in it (not on first load, so the
-  // phone keyboard doesn't jump up the moment the page opens).
+  // After moving to a new question, put the cursor in its first text box (not on first
+  // load, so the phone keyboard doesn't jump up the moment the page opens). Dropdowns are
+  // never focused here: on phones that opens the picker over the question before it can
+  // be read. Questions without a text box focus their heading, for screen readers.
   useEffect(() => {
     if (!moved.current) return;
     window.scrollTo({ top: 0, behavior: "instant" });
-    const el = cardRef.current?.querySelector<HTMLElement>("input:not([type=hidden]):not(.hidden), select, [aria-pressed=true]") ?? cardRef.current?.querySelector<HTMLElement>("h1");
+    const card = cardRef.current;
+    const first = card?.querySelector<HTMLElement>("input:not([type=hidden]):not(.hidden), select, [aria-pressed=true]");
+    const el = first && first.tagName !== "SELECT" ? first : card?.querySelector<HTMLElement>("h1");
     el?.focus({ preventScroll: true });
   }, [question.id]);
 
@@ -342,7 +346,9 @@ export function ApplicationForm({ phoneCheck = false }: { phoneCheck?: boolean }
     setErrors(e);
     requestAnimationFrame(() => {
       const el = cardRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
-      el?.focus({ preventScroll: true });
+      // Show a dropdown with an error rather than focusing it, which would open its picker on phones.
+      if (el?.tagName === "SELECT") el.scrollIntoView({ block: "center", behavior: "smooth" });
+      else el?.focus({ preventScroll: true });
     });
   };
 
