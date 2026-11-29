@@ -1,9 +1,10 @@
 "use client";
 
 import * as m from "motion/react-m";
-import { ArrowRight, BadgeCheck, Car, Clock, IdCard, ShieldCheck, Truck, Bus, CarFront } from "lucide-react";
+import { ArrowRight, BadgeCheck, Car, Clock, IdCard, ShieldCheck, Star, Truck, Bus, CarFront } from "lucide-react";
 import Link from "next/link";
-import { ROUTES } from "@/i18n/config";
+import { site } from "@/config/site";
+import { HTML_LANG, ROUTES, fmt, type Locale } from "@/i18n/config";
 import { useDict, useLocale } from "@/i18n/LocaleProvider";
 import { REPRESENTATIVE, cad, percent } from "@/lib/finance";
 import { track } from "@/lib/tracking";
@@ -17,6 +18,51 @@ const VEHICLES = [
 ] as const;
 
 const ease = [0.16, 1, 0.3, 1] as const;
+
+/** Five stars filled to the rating (4.8 fills the last star 80%). */
+function Stars({ rating }: { rating: number }) {
+  return (
+    <span className="inline-flex gap-0.5" aria-hidden>
+      {[0, 1, 2, 3, 4].map((i) => {
+        const fill = Math.min(Math.max(rating - i, 0), 1);
+        return (
+          <span key={i} className="relative inline-block size-4 sm:size-5">
+            <Star className="absolute inset-0 size-full fill-[#f2c48a]/40 text-transparent" strokeWidth={0} />
+            <span className="absolute inset-0 overflow-hidden" style={{ width: `${fill * 100}%` }}>
+              <Star className="size-4 fill-[#f0a531] text-[#f0a531] sm:size-5" strokeWidth={0} />
+            </span>
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+/** Review score and customers helped, from src/config/site.ts. */
+function RatingPill({ locale }: { locale: Locale }) {
+  const h = useDict().hero;
+  const num = (n: number, digits = 0) => new Intl.NumberFormat(HTML_LANG[locale], { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
+  const rating = num(site.reviews.rating, 1);
+  const count = num(site.reviews.count);
+  return (
+    <div
+      role="group"
+      aria-label={fmt(h.ratingLabel, { rating, count })}
+      className="inline-flex flex-col items-center gap-1.5 rounded-2xl bg-white px-5 py-3 shadow-[0_10px_30px_-14px_rgb(11_27_51/0.22)] ring-1 ring-line sm:flex-row sm:gap-5 sm:rounded-full sm:px-7 sm:py-3.5"
+    >
+      <span className="inline-flex items-center gap-2.5">
+        <Stars rating={site.reviews.rating} />
+        <span className="font-display text-[16px] font-bold text-ink sm:text-lg">{rating}</span>
+        <span className="text-[15px] text-muted sm:text-[17px]">({fmt(h.reviews, { count })})</span>
+      </span>
+      <span className="hidden h-6 w-px bg-line sm:block" aria-hidden />
+      <span className="inline-flex items-baseline gap-1.5">
+        <span className="font-display text-[16px] font-bold text-ink sm:text-lg">{num(site.customersHelped)}+</span>
+        <span className="text-[15px] text-muted sm:text-[17px]">{h.customersHelped}</span>
+      </span>
+    </div>
+  );
+}
 
 export function Hero() {
   const locale = useLocale();
@@ -81,6 +127,10 @@ export function Hero() {
           <li className="inline-flex items-center gap-1.5"><IdCard className="size-4 text-brand-500" aria-hidden /> {h.pillSin}</li>
           <li className="inline-flex items-center gap-1.5"><BadgeCheck className="size-4 text-brand-500" aria-hidden /> {h.pillObligation}</li>
         </m.ul>
+
+        <m.div className="mt-7 flex justify-center" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease, delay: 0.3 }}>
+          <RatingPill locale={locale} />
+        </m.div>
       </div>
 
       {/* Product stage: the real first question of the application, plus example cards */}

@@ -22,6 +22,10 @@ export const site = {
   // Licensing (dealers must be registered with their provincial regulator, e.g. OMVIC in Ontario)
   dealerLicence: null as string | null, // e.g. "OMVIC Registered Dealer #1234567"
 
+  // Shown in the homepage hero. Keep these in line with the real review profile and customer count.
+  reviews: { rating: 4.8, count: 572 },
+  customersHelped: 7000,
+
   serviceArea: "across Ontario and Quebec", // vehicles delivered anywhere in Ontario and Quebec
 
   social: {
