@@ -3,6 +3,25 @@ import { consumerProposal } from "./consumer-proposal";
 import { newcomer } from "./newcomer";
 import creditScoreNeeded from "./posts/credit-score-needed.json";
 import oacMeaning from "./posts/oac-meaning.json";
+import proposalTiming from "./posts/proposal-timing.json";
+import bankruptcyOntario from "./posts/bankruptcy-ontario.json";
+import noCreditHistory from "./posts/no-credit-history.json";
+import workPermit from "./posts/work-permit.json";
+import longTermLoans from "./posts/long-term-loans.json";
+import coSigner from "./posts/co-signer.json";
+import downPayment from "./posts/down-payment.json";
+import softVsHardCheck from "./posts/soft-vs-hard-check.json";
+import ratesExplained from "./posts/rates-explained.json";
+import biweeklyVsMonthly from "./posts/biweekly-vs-monthly.json";
+import negativeEquity from "./posts/negative-equity.json";
+import afford from "./posts/afford.json";
+import selfEmployed from "./posts/self-employed.json";
+import gigWorkers from "./posts/gig-workers.json";
+import odspPension from "./posts/odsp-pension.json";
+import repossession from "./posts/repossession.json";
+import collections from "./posts/collections.json";
+import refinance from "./posts/refinance.json";
+import rebuildCredit from "./posts/rebuild-credit.json";
 import { BLOG_SLUGS } from "./slugs";
 import { postFromJson, type Post } from "./types";
 
@@ -17,7 +36,29 @@ export type { Block, CoverIcon, Post, PostCopy } from "./types";
  * `node scripts/blog-images.mjs "<blogs folder>/articles/<id>"` to make the WebP photos
  * and the og.jpg link preview.
  */
-const JSON_POSTS: unknown[] = [creditScoreNeeded, oacMeaning];
+const JSON_POSTS: unknown[] = [
+  creditScoreNeeded,
+  oacMeaning,
+  proposalTiming,
+  bankruptcyOntario,
+  noCreditHistory,
+  workPermit,
+  longTermLoans,
+  coSigner,
+  downPayment,
+  softVsHardCheck,
+  ratesExplained,
+  biweeklyVsMonthly,
+  negativeEquity,
+  afford,
+  selfEmployed,
+  gigWorkers,
+  odspPension,
+  repossession,
+  collections,
+  refinance,
+  rebuildCredit,
+];
 
 /** Every article, newest first. */
 const ALL: Post[] = [badCredit, consumerProposal, newcomer, ...JSON_POSTS.map(postFromJson)].sort((a, b) => b.published.localeCompare(a.published));
