@@ -555,7 +555,7 @@ const en = {
   apply: {
     secure: "Secure application",
     exit: "Exit",
-    progress: "Question {n} of {total}",
+    progress: "{pct}% done",
     saved: "Progress saved",
     back: "Back",
     continue: "Continue",

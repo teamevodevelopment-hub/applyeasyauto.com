@@ -557,7 +557,7 @@ const fr: Dictionary = {
   apply: {
     secure: "Demande sécurisée",
     exit: "Quitter",
-    progress: "Question {n} sur {total}",
+    progress: "{pct}\u00a0% terminé",
     saved: "Progression enregistrée",
     back: "Retour",
     continue: "Continuer",

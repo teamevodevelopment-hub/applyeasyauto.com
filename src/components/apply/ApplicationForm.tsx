@@ -549,7 +549,9 @@ export function ApplicationForm({ phoneCheck = false }: { phoneCheck?: boolean }
   const copy = t.q[question.id];
   const title = question.id === "employer" && answers.employment === "self-employed" ? t.q.employer.titleBusiness : fmt(copy.title, { name });
   const usesTiles = ["vehicle", "credit", "housing", "employment"].includes(question.id);
-  const progress = fmt(t.progress, { n: index + 1, total: visible.length });
+  // Share of questions already answered, so it reads 0% on the first screen and climbs as you go.
+  const percent = Math.round((index / visible.length) * 100);
+  const progress = fmt(t.progress, { pct: percent });
 
   return (
     <div className="min-h-dvh bg-surface">
@@ -611,11 +613,12 @@ export function ApplicationForm({ phoneCheck = false }: { phoneCheck?: boolean }
             className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"
             role="progressbar"
             aria-label={progress}
-            aria-valuemin={1}
-            aria-valuemax={visible.length}
-            aria-valuenow={index + 1}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
           >
-            <div className="h-full rounded-full bg-brand-600 transition-[width] duration-500 ease-out" style={{ width: `${((index + 1) / visible.length) * 100}%` }} />
+            {/* A sliver of bar on the first screen, so it reads as a progress bar rather than an empty line. */}
+            <div className="h-full rounded-full bg-brand-600 transition-[width] duration-500 ease-out" style={{ width: `${Math.max(percent, 3)}%` }} />
           </div>
 
           <div ref={cardRef} className="mt-5 rounded-2xl bg-white px-5 py-7 shadow-[0_1px_3px_rgb(11_27_51/0.06)] ring-1 ring-line sm:px-10 sm:py-10">
