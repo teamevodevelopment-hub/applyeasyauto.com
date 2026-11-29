@@ -17,6 +17,8 @@ const fr: Dictionary = {
     ratesTitle: "Taux de prêt auto à partir de {rate} % (sous réserve d'approbation du crédit)",
     ratesDescription:
       "Taux de crédit à partir de {rate} %, sous réserve d'approbation du crédit. Voyez ce qui détermine votre taux, les prêteurs avec qui nous travaillons et ce qu'un taux coûte vraiment selon la durée. Vérification sans impact, sans obligation.",
+    contactTitle: "Nous joindre : parlez à un spécialiste en financement",
+    contactDescription: "Joignez les spécialistes en financement d'easyAuto par courriel, visitez notre bureau à Richmond (Ontario) ou faites votre demande en ligne en 2 minutes environ et un spécialiste vous appellera.",
     primeTitle: "Retour au crédit prime : rebâtir votre crédit avec votre prêt auto",
     primeDescription:
       "Nos spécialistes en financement ne font pas que vous vendre une auto. Ils vous aident à rebâtir votre crédit vers une cote prime grâce à un prêt conçu pour être remboursé, des conseils clairs et un suivi. Vérification sans impact, sans frais supplémentaires.",
@@ -35,6 +37,7 @@ const fr: Dictionary = {
     rates: "Taux",
     prime: "Crédit prime",
     faq: "FAQ",
+    contact: "Nous joindre",
     applyNow: "Faire une demande",
     checkMyOptions: "Voir mes options",
     openMenu: "Ouvrir le menu",
@@ -535,6 +538,34 @@ const fr: Dictionary = {
     title: "Découvrez ce à quoi vous êtes admissible en 2 minutes environ.",
     body: "Aucun NAS, aucun document et aucun impact sur votre cote de crédit pour commencer.",
     cta: "Voir mes options",
+  },
+
+  contact: {
+    eyebrow: "Nous joindre",
+    titleA: "Parlez à un vrai",
+    titleB: "spécialiste en financement.",
+    body: "Des questions sur votre crédit, un paiement ou une demande commencée? Écrivez à notre équipe, ou faites votre demande en ligne et un spécialiste vous appellera pour passer en revue vos options.",
+    ctaPrimary: "Voir mes options",
+    ctaSecondary: "Nous écrire",
+    apply: {
+      tag: "Le plus rapide",
+      title: "Faites votre demande en 2 minutes environ",
+      body: "Répondez à quelques questions : un spécialiste en financement étudie votre dossier, puis vous appelle avec vos vraies options.",
+      points: ["Vérification sans impact sur votre pointage", "Aucun NAS requis", "Sans obligation"],
+      cta: "Commencer ma demande",
+    },
+    waysTitle: "Comment nous joindre",
+    email: { title: "Courriel", body: "Envoyez-nous votre question et un spécialiste vous répondra." },
+    phone: { title: "Téléphone" },
+    office: { title: "Bureau", directions: "Itinéraire" },
+    hours: "Heures d'ouverture",
+    dealer: {
+      title: "Avec qui nous travaillons",
+      body: "easyAuto est une équipe de spécialistes en financement inscrits auprès de l'OMVIC qui travaille avec {dealer}, qui soumet les demandes de financement aux prêteurs par Dealertrack.",
+    },
+    privacy: { title: "Demandes liées à la vie privée", body: "Pour consulter, corriger ou supprimer les renseignements personnels que nous détenons à votre sujet, écrivez à notre responsable de la protection des renseignements personnels." },
+    faq: { title: "Vous cherchez une réponse rapide?", body: "Les questions fréquentes sur le crédit, les taux et la demande sont répondues sur notre page d'accueil.", cta: "Lire la FAQ" },
+    mapTitle: "Carte indiquant le bureau d'easyAuto au 6104 Perth St, Richmond (Ontario)",
   },
 
   footer: {

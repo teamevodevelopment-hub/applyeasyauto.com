@@ -13,9 +13,9 @@ export const site = {
   tagline: "Car financing for every credit situation",
 
   // Contact
-  email: "hello@applyeasyauto.com", // CONFIRM: make sure this inbox exists
+  email: "hello@applyeasyauto.com",
   privacyEmail: "privacy@applyeasyauto.com", // CONFIRM: inbox for privacy requests
-  phone: null as string | null, // e.g. "1-888-555-0123" — shows call buttons when set
+  phone: "+1 613-706-1627" as string | null, // shows call buttons across the site
   address: "6104 Perth St, Richmond, ON K0A 2Z0" as string | null, // easyAuto's office (CASL sender address, footer, privacy contact)
   postalAddress: { streetAddress: "6104 Perth St", addressLocality: "Richmond", addressRegion: "ON", postalCode: "K0A 2Z0", addressCountry: "CA" },
   hours: null as string | null, // e.g. "Mon–Fri 9am–8pm, Sat 10am–5pm ET"

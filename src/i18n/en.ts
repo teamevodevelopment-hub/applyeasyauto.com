@@ -15,6 +15,8 @@ const en = {
     ratesTitle: "Car Loan Rates as Low as {rate}% APR (O.A.C.)",
     ratesDescription:
       "Car loan rates as low as {rate}% APR on approved credit. See what decides your rate, the lenders we work with and what a rate really costs over your term. Soft credit check, no obligation.",
+    contactTitle: "Contact easyAuto: Talk to a Financing Specialist",
+    contactDescription: "Reach easyAuto's financing specialists by email, visit our office in Richmond, Ontario, or apply online in about 2 minutes and a specialist will call you.",
     primeTitle: "Back to Prime: Rebuild Your Credit With Your Car Loan",
     primeDescription:
       "Our finance specialists don't just sell you a car. They help you rebuild your credit toward a prime score with a loan built to be paid, plain-language coaching and check-ins. Soft credit check, no extra cost.",
@@ -33,6 +35,7 @@ const en = {
     rates: "Rates",
     prime: "Back to Prime",
     faq: "FAQ",
+    contact: "Contact",
     applyNow: "Apply now",
     checkMyOptions: "Check my options",
     openMenu: "Open menu",
@@ -533,6 +536,34 @@ const en = {
     title: "See what you qualify for in about 2 minutes.",
     body: "No SIN, no documents and no impact on your credit score to get started.",
     cta: "Check my options",
+  },
+
+  contact: {
+    eyebrow: "Contact",
+    titleA: "Talk to a real",
+    titleB: "financing specialist.",
+    body: "Questions about your credit, a payment or an application you've started? Write to our team, or apply online and a specialist will call you to go over your options.",
+    ctaPrimary: "Check my options",
+    ctaSecondary: "Email us",
+    apply: {
+      tag: "Fastest",
+      title: "Apply online in about 2 minutes",
+      body: "Answer a few questions and a financing specialist reviews your file, then calls you with your real options.",
+      points: ["Soft credit check, no impact on your score", "No SIN needed", "No obligation"],
+      cta: "Start my application",
+    },
+    waysTitle: "Ways to reach us",
+    email: { title: "Email", body: "Send us your question and a specialist will get back to you." },
+    phone: { title: "Phone" },
+    office: { title: "Office", directions: "Get directions" },
+    hours: "Hours",
+    dealer: {
+      title: "Who we work with",
+      body: "easyAuto is a team of OMVIC-registered finance specialists working with {dealer}, which submits financing applications to lenders through Dealertrack.",
+    },
+    privacy: { title: "Privacy requests", body: "To see, correct or delete the personal information we hold about you, write to our privacy officer." },
+    faq: { title: "Looking for a quick answer?", body: "Common questions about credit, rates and applying are answered on our homepage.", cta: "Read the FAQ" },
+    mapTitle: "Map showing the easyAuto office at 6104 Perth St, Richmond, Ontario",
   },
 
   footer: {

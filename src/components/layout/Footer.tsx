@@ -28,7 +28,7 @@ export function Footer({ locale }: { locale: Locale }) {
             <div>
               <h2 className="font-display text-sm font-semibold text-white">{t.footer.explore}</h2>
               <ul className="mt-4 space-y-3 text-[15px]">
-                {navLinks(locale, t).map((n) => (
+                {[...navLinks(locale, t), { href: anchorHref(locale, t.anchors.faq), label: t.nav.faq }].map((n) => (
                   <li key={n.href}>
                     <Link href={n.href} className="hover:text-white">{n.label}</Link>
                   </li>
