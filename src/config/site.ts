@@ -9,7 +9,7 @@ export const site = {
   name: "easyAuto",
   legalName: "easyAuto", // CONFIRM: registered business name for legal pages
   domain: "applyeasyauto.com",
-  url: "https://applyeasyauto.com",
+  url: "https://www.applyeasyauto.com", // the live domain serves www; the bare domain redirects here
   tagline: "Car financing for every credit situation",
 
   // Contact
