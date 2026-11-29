@@ -7,7 +7,7 @@ export const metadata = pageMetadata("en", "privacy");
 // Draft written to PIPEDA and Quebec Law 25 principles. Have a lawyer review before launch.
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="Last updated November 27, 2026">
+    <LegalPage title="Privacy policy" updated="Last updated November 28, 2026">
       <p>
         {site.legalName} (&quot;easyAuto&quot;, &quot;we&quot;, &quot;us&quot;) respects your privacy. This policy explains what personal
         information we collect when you use {site.domain}, why we collect it, who we share it with and the choices you have. We handle personal
@@ -36,7 +36,12 @@ export default function PrivacyPage() {
 
       <h2>Who we share it with</h2>
       <p>
-        We share your application only as needed to arrange financing: with lenders and financial institutions, with dealer partners who can supply a
+        Our finance specialists are OMVIC-registered and work with {site.dealer.name} ({site.dealer.address}), a dealer that submits financing
+        applications to lenders through Dealertrack, a credit application platform used by Canadian dealers and lenders. When you apply, your
+        application is shared with {site.dealer.name} and, through Dealertrack, with the lenders it is sent to.
+      </p>
+      <p>
+        Beyond that, we share your application only as needed to arrange financing: with other lenders and financial institutions, with dealer partners who can supply a
         vehicle that fits your approval, and with service providers who help us operate (for example hosting, customer relationship management and
         communications tools). These parties must protect your information and use it only for the purposes described here. We do not sell your
         personal information.

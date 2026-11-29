@@ -25,7 +25,7 @@ export function HomePage({ locale }: { locale: Locale }) {
       email: site.email,
       inLanguage: locale === "fr" ? "fr-CA" : "en-CA",
       ...(site.phone ? { telephone: site.phone } : {}),
-      ...(site.address ? { address: site.address } : {}),
+      address: { "@type": "PostalAddress", ...site.postalAddress },
       areaServed: [
         { "@type": "State", name: "Ontario" },
         { "@type": "State", name: locale === "fr" ? "Québec" : "Quebec" },

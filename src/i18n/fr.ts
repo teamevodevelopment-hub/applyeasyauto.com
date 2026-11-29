@@ -550,6 +550,7 @@ const fr: Dictionary = {
       "easyAuto vous aide à faire une demande de financement automobile et vous met en relation avec des prêteurs. Tout financement est sous réserve d'approbation du crédit. Les taux, durées et paiements affichés sont des exemples à titre indicatif et ne constituent pas des offres de crédit. Votre taux réel dépend de votre historique de crédit, de vos revenus, du véhicule et du prêteur. Au Canada, aucun prêteur ne peut exiger un taux annuel supérieur à 35 %.",
     representative:
       "Exemple : {principal} financés à un taux de crédit de {apr} % sur {months} mois = {payment} aux deux semaines ({payments} paiements), frais de crédit de {cost}, obligation totale de {total}. Sous réserve d'approbation du crédit. Taxes et frais en sus. Le taux dépend de votre crédit, du véhicule et du prêteur.",
+    dealer: "easyAuto est une équipe de spécialistes en financement inscrits auprès de l'OMVIC qui travaille avec {dealer} ({dealerAddress}), qui soumet les demandes de financement aux prêteurs.",
     rights: "Tous droits réservés.",
     privacy: "Politique de confidentialité",
     terms: "Conditions d'utilisation",
@@ -683,7 +684,7 @@ const fr: Dictionary = {
       network: "Nous n'avons pas pu envoyer votre demande. Vérifiez votre connexion et réessayez.",
     },
     consent:
-      "J'accepte que {company} utilise les renseignements fournis pour étudier ma demande, obtenir mon dossier de crédit au moyen d'une vérification sans impact et transmettre ma demande à des prêteurs et à des concessionnaires partenaires afin d'obtenir un financement. J'accepte d'être contacté par {company} par téléphone, texto et courriel au sujet de cette demande. Je peux retirer mon consentement en tout temps en écrivant à {email}.",
+      "J'accepte que {company} utilise les renseignements fournis pour étudier ma demande, obtenir mon dossier de crédit au moyen d'une vérification sans impact et transmettre ma demande à {dealer}, le concessionnaire avec lequel nous travaillons, qui la soumet aux prêteurs par Dealertrack, ainsi qu'à d'autres prêteurs et concessionnaires partenaires au besoin afin d'obtenir un financement. J'accepte d'être contacté par {company} par téléphone, texto et courriel au sujet de cette demande. Je peux retirer mon consentement en tout temps en écrivant à {email}.",
     privacyLink: "Politique de confidentialité",
     marketing: "Envoyez-moi à l'occasion des courriels sur les offres et des conseils. Désabonnement en tout temps.",
     soft: {

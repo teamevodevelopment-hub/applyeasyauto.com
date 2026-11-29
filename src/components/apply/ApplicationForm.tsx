@@ -854,7 +854,7 @@ export function ApplicationForm({ phoneCheck = false }: { phoneCheck?: boolean }
                             className="mt-0.5 size-5 shrink-0 accent-brand-600"
                           />
                           <span className="text-[14px] leading-relaxed text-body">
-                            {fmt(t.consent, { company: site.legalName, email: site.privacyEmail })}{" "}
+                            {fmt(t.consent, { company: site.legalName, dealer: site.dealer.name, email: site.privacyEmail })}{" "}
                             <Link href={ROUTES[locale].privacy} target="_blank" className="font-semibold text-brand-700 underline underline-offset-2">
                               {t.privacyLink}
                             </Link>

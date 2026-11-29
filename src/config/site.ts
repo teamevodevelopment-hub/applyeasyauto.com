@@ -16,11 +16,15 @@ export const site = {
   email: "hello@applyeasyauto.com", // CONFIRM: make sure this inbox exists
   privacyEmail: "privacy@applyeasyauto.com", // CONFIRM: inbox for privacy requests
   phone: null as string | null, // e.g. "1-888-555-0123" — shows call buttons when set
-  address: null as string | null, // e.g. "123 Main St, Toronto, ON M5V 2T6" — needed for CASL consent and Google Ads trust
+  address: "6104 Perth St, Richmond, ON K0A 2Z0" as string | null, // easyAuto's office (CASL sender address, footer, privacy contact)
+  postalAddress: { streetAddress: "6104 Perth St", addressLocality: "Richmond", addressRegion: "ON", postalCode: "K0A 2Z0", addressCountry: "CA" },
   hours: null as string | null, // e.g. "Mon–Fri 9am–8pm, Sat 10am–5pm ET"
 
+  // easyAuto's finance specialists are OMVIC-registered with this dealer, which submits
+  // applications to lenders through its Dealertrack portal.
+  dealer: { name: "Trucktown", address: "57 Lombard St, Smiths Falls, ON K7A 4G4" },
   // Licensing (dealers must be registered with their provincial regulator, e.g. OMVIC in Ontario)
-  dealerLicence: null as string | null, // e.g. "OMVIC Registered Dealer #1234567"
+  dealerLicence: null as string | null, // CONFIRM: OMVIC registration number, e.g. "OMVIC registration #1234567"
 
   // Shown in the homepage hero. Keep these in line with the real review profile and customer count.
   reviews: { rating: 4.8, count: 572 },

@@ -7,7 +7,7 @@ export const metadata = pageMetadata("fr", "privacy");
 // Ébauche rédigée selon la LPRPDE et la Loi 25 (Québec). À faire réviser par un juriste avant la mise en ligne.
 export default function PolitiqueConfidentialite() {
   return (
-    <LegalPage title="Politique de confidentialité" updated="Dernière mise à jour : 27 novembre 2026">
+    <LegalPage title="Politique de confidentialité" updated="Dernière mise à jour : 28 novembre 2026">
       <p>
         {site.legalName} (« easyAuto », « nous ») respecte votre vie privée. La présente politique explique quels renseignements personnels nous
         recueillons lorsque vous utilisez {site.domain}, pourquoi nous les recueillons, avec qui nous les communiquons et quels sont vos choix. Nous
@@ -37,7 +37,13 @@ export default function PolitiqueConfidentialite() {
 
       <h2>Avec qui nous les communiquons</h2>
       <p>
-        Nous communiquons votre demande uniquement dans la mesure nécessaire pour organiser le financement : à des prêteurs et institutions financières,
+        Nos spécialistes en financement sont inscrits auprès de l&apos;OMVIC et travaillent avec {site.dealer.name} ({site.dealer.address}), un
+        concessionnaire qui soumet les demandes de financement aux prêteurs par Dealertrack, une plateforme de demandes de crédit utilisée par les
+        concessionnaires et les prêteurs au Canada. Lorsque vous faites une demande, celle-ci est communiquée à {site.dealer.name} et, par
+        Dealertrack, aux prêteurs à qui elle est envoyée.
+      </p>
+      <p>
+        Par ailleurs, nous communiquons votre demande uniquement dans la mesure nécessaire pour organiser le financement : à d&apos;autres prêteurs et institutions financières,
         à des concessionnaires partenaires pouvant fournir un véhicule correspondant à votre approbation, et à des fournisseurs de services qui nous
         aident à exploiter nos activités (par exemple l&apos;hébergement, la gestion de la relation client et les outils de communication). Ces tiers
         doivent protéger vos renseignements et les utiliser uniquement aux fins décrites ici. Nous ne vendons pas vos renseignements personnels.

@@ -64,7 +64,10 @@ export function Footer({ locale }: { locale: Locale }) {
         <div className="mt-14 space-y-3 border-t border-white/10 pt-8 text-[13px] leading-relaxed text-white/50">
           <p>{t.footer.disclaimer}</p>
           <p>{fmt(t.footer.representative, representativeVars(locale))}</p>
-          {site.dealerLicence && <p>{site.dealerLicence}</p>}
+          <p>
+            {fmt(t.footer.dealer, { dealer: site.dealer.name, dealerAddress: site.dealer.address })}
+            {site.dealerLicence ? ` ${site.dealerLicence}` : ""}
+          </p>
         </div>
 
         <div className="mt-8 flex flex-col gap-4 text-[13px] text-white/50 sm:flex-row sm:items-center sm:justify-between">

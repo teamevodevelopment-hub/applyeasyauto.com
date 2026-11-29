@@ -548,6 +548,7 @@ const en = {
       "easyAuto helps you apply for vehicle financing and connects you with lenders. All financing is subject to credit approval (OAC). Rates, terms and payments shown are examples for illustration and are not offers of credit. Your actual rate depends on your credit history, income, the vehicle and the lender. No lender in Canada may charge more than 35% APR.",
     representative:
       "Example: {principal} financed at {apr}% APR over {months} months = {payment} bi-weekly ({payments} payments), cost of borrowing {cost}, total {total}. On approved credit (OAC). Taxes and fees extra. Rates depend on your credit, vehicle and lender.",
+    dealer: "easyAuto is a team of OMVIC-registered finance specialists working with {dealer} ({dealerAddress}), which submits financing applications to lenders.",
     rights: "All rights reserved.",
     privacy: "Privacy policy",
     terms: "Terms of use",
@@ -681,7 +682,7 @@ const en = {
       network: "We couldn't send your application. Check your connection and try again.",
     },
     consent:
-      "I agree that {company} may use the information I've provided to assess my application, obtain my credit report through a soft inquiry, and share my application with lenders and dealer partners to arrange financing. I agree to be contacted by {company} by phone, text message and email about this application. I can withdraw my consent at any time by emailing {email}.",
+      "I agree that {company} may use the information I've provided to assess my application, obtain my credit report through a soft inquiry, and share my application with {dealer}, the dealer we work with, which submits it to lenders through Dealertrack, and with other lenders and dealer partners as needed to arrange financing. I agree to be contacted by {company} by phone, text message and email about this application. I can withdraw my consent at any time by emailing {email}.",
     privacyLink: "Privacy policy",
     marketing: "Send me occasional emails about offers and tips. Unsubscribe anytime.",
     soft: {
