@@ -24,10 +24,10 @@ Copy `.env.example` to `.env.local` and fill in:
 
 | Variable | What it does |
 | --- | --- |
-| `LEAD_WEBHOOK_URL` | Every application is POSTed here as JSON (CRM, Zapier, Make, Google Sheets…), **including unfinished ones**. **Without it, leads are accepted but go nowhere.** |
+| `LEAD_WEBHOOK_URL` | Your CRM's inbound webhook (LeadConnector / GoHighLevel "webhook-trigger" link). Every application is POSTed here, **including unfinished ones**, in the CRM's format: flat fields such as `First Name`, `Phone`, `Monthly Income`, `UTM Source`, plus an `ADF Lead Summary` (XML). The format is built in `src/lib/lead-crm.ts`. Keep the link in Vercel only, never in the code: anyone with it can create leads. **Without it, leads are accepted but go nowhere** (apart from the email below). |
 | `RESEND_API_KEY`, `LEAD_EMAIL_TO`, `LEAD_EMAIL_FROM` | Emails each **finished** application to `LEAD_EMAIL_TO` (comma-separate several addresses) through Resend, as a stopgap before a CRM. Verify `applyeasyauto.com` in Resend first. Replying to the email replies to the applicant. Unfinished applications are not emailed; they only go to the webhook. Works alongside `LEAD_WEBHOOK_URL`. |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Turns on address search in the application (Google Maps JavaScript API with **Places API (New)** enabled). Restrict the key to your domains in Google Cloud. Without it, people type their address into plain fields. |
-| `TWILIO_ACCOUNT_SID`, `TWILIO_VERIFY_SERVICE_SID`, `TWILIO_API_KEY`, `TWILIO_API_SECRET` | Turns on the text-message code check for the applicant's phone (Twilio Verify). Applicants can't submit until the code is entered; if texts are unavailable (Twilio down or out of credit) they continue and the lead arrives with `phoneVerified: false`. Your CRM receives `applicant.phoneVerified`. Redeploy after setting. |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_VERIFY_SERVICE_SID`, `TWILIO_API_KEY`, `TWILIO_API_SECRET` | Turns on the text-message code check for the applicant's phone (Twilio Verify). Applicants can't submit until the code is entered; if texts are unavailable (Twilio down or out of credit) they continue and the lead arrives with `Phone Verified: "false"`. Your CRM receives `Phone Verified` (`"true"`, `"false"`, or empty when the check is off). Redeploy after setting. |
 | `NEXT_PUBLIC_GTM_ID` | Loads Google Tag Manager. |
 
 The site pushes these dataLayer events for Google Ads and Analytics:
@@ -51,8 +51,9 @@ For French Google Ads campaigns, use `/fr` and `/fr/demande` as final URLs.
 The form records applications **as people fill them in**, so you still get the lead if someone leaves midway:
 - It saves when they move to the next step, about 2.5 seconds after they stop typing, and when they close or leave the tab.
 - Saving starts once a name, email or phone number has been entered. The contact step tells visitors their answers are saved as they go.
-- Every save for one visitor has the same `leadId` (and reference, e.g. `EA-E5C15C`). **Your CRM or automation should create the lead on the first message and update it on later ones, matching on `leadId`.**
-- `stage` is `"partial"` until they submit, then `"complete"`. The complete message also carries the consent record. `stepsCompleted` (0–4) shows how far they got.
+- An unfinished application goes to the CRM only once it has a valid email or phone, which the CRM needs to match the contact.
+- Every save for one visitor has the same `Lead ID` (the reference, e.g. `EA-E5C15C`), email and phone. **Your CRM workflow should create the contact on the first message and update it on later ones**, not create a new one each time. One visitor can send 10–20 updates while typing.
+- `Lead Stage` is `"Partial"` until they submit, then `"Complete"` (the `subject` also changes from "Partial Lead - …" to "New Lead - …"). `Consent for Credit Check` is `"true"` only on the complete one. `Steps Completed` (e.g. `"2 of 4"`) shows how far they got. **Branch your workflow on `Lead Stage`**, so that alerts or texts to the applicant fire once, on `Complete`.
 - Only follow up on a partial lead by phone, or by email/text where your CASL basis allows it. The applicant hasn't given the full consent on step 4 yet.
 
 ## Before launch: checklist

@@ -1,5 +1,6 @@
 import { draftSchema, leadRequestSchema, leadSchema, phoneDigits, type Draft } from "@/lib/application";
 import { estimateForMonthly } from "@/lib/finance";
+import { toLeadConnector, type LeadPayload } from "@/lib/lead-crm";
 import { leadEmailEnabled, sendLeadEmail } from "@/lib/lead-email";
 import { phoneCheckEnabled, readToken } from "@/lib/phone-verify";
 
@@ -8,8 +9,10 @@ import { phoneCheckEnabled, readToken } from "@/lib/phone-verify";
  *
  * The form calls this as the visitor goes ("partial") and once more on submit
  * ("complete"), always with the same leadId. Every call is forwarded to
- * LEAD_WEBHOOK_URL, so your CRM should create or update the record by `leadId`.
- * A partial application is only forwarded once it has a name, email or phone.
+ * LEAD_WEBHOOK_URL in the CRM's format (see lead-crm.ts), with the same
+ * "Lead ID" each time, so the CRM should create or update one lead.
+ * A partial application is only forwarded once it has a valid email or phone,
+ * which the CRM needs to match the contact.
  * Personal details are never written to logs.
  *
  * When the text-code check is on (Twilio set up), a finished application needs
@@ -72,7 +75,7 @@ function payloadFor(d: Draft, meta: { leadId: string; stage: "partial" | "comple
   };
 }
 
-async function forward(payload: object, reference: string, stage: string) {
+async function forward(payload: LeadPayload, reference: string, stage: string) {
   const webhook = process.env.LEAD_WEBHOOK_URL;
   if (!webhook) {
     if (stage === "complete" && !leadEmailEnabled()) console.warn(`[leads] ${reference} received but LEAD_WEBHOOK_URL is not set, so it was not delivered anywhere.`);
@@ -81,8 +84,8 @@ async function forward(payload: object, reference: string, stage: string) {
   try {
     const res = await fetch(webhook, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(toLeadConnector(payload)),
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) console.error(`[leads] webhook returned ${res.status} for ${reference} (${stage})`);
@@ -106,7 +109,7 @@ export async function POST(request: Request) {
 
   if (stage === "partial") {
     const draft = draftSchema.parse(data);
-    const hasContact = Boolean(draft.firstName || draft.lastName || draft.email || draft.phone);
+    const hasContact = Boolean(draft.email || draft.phone); // only valid values survive draftSchema
     if (!draft.company && hasContact) await forward(payloadFor(draft, { leadId, stage, step, request }), reference, stage);
     return Response.json({ ok: true, reference });
   }

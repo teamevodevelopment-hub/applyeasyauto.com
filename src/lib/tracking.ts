@@ -16,7 +16,7 @@ declare global {
 }
 
 const ATTRIBUTION_KEY = "ea-attribution";
-const ATTRIBUTION_PARAMS = ["gclid", "gbraid", "wbraid", "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"];
+const ATTRIBUTION_PARAMS = ["gclid", "gbraid", "wbraid", "fbclid", "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"];
 
 export function track(event: string, data: Record<string, unknown> = {}) {
   if (typeof window === "undefined") return;
@@ -37,7 +37,7 @@ export function captureAttribution() {
     if (Object.keys(found).length && !existing.gclid) {
       window.sessionStorage.setItem(
         ATTRIBUTION_KEY,
-        JSON.stringify({ ...existing, ...found, landingPage: window.location.pathname, referrer: document.referrer.slice(0, 300) }),
+        JSON.stringify({ ...existing, ...found, landingPage: (window.location.pathname + window.location.search).slice(0, 300), referrer: document.referrer.slice(0, 300) }),
       );
     }
   } catch {}
