@@ -566,6 +566,15 @@ const en = {
     mapTitle: "Map showing the easyAuto office at 6104 Perth St, Richmond, Ontario",
   },
 
+  social: {
+    eyebrow: "Follow along",
+    title: "Our Presence on Meta",
+    body: "Straight talk about car financing from our team, shared on Instagram and Facebook. Tap any video to watch it with sound.",
+    follow: "Follow us on Instagram",
+    play: "Play video {n} of {total}",
+    close: "Close video",
+  },
+
   footer: {
     about: "Car financing for drivers {area}, whatever your credit story. Apply online in about 2 minutes and talk to a real financing specialist.",
     cta: "Check my options",

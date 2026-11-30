@@ -7,6 +7,7 @@ import { Documents } from "../home/Documents";
 import { Faq } from "../home/Faq";
 import { FinalCta } from "../home/FinalCta";
 import { Hero } from "../home/Hero";
+import { MetaReels } from "../home/MetaReels";
 import { Partners } from "../home/Partners";
 import { HowItWorks } from "../home/HowItWorks";
 import { WhoWeHelp } from "../home/WhoWeHelp";
@@ -45,6 +46,7 @@ export function HomePage({ locale }: { locale: Locale }) {
       <Hero />
       <Partners locale={locale} />
       <WhoWeHelp locale={locale} />
+      <MetaReels />
       <YourStory locale={locale} />
       <HowItWorks locale={locale} />
       <Deliveries />

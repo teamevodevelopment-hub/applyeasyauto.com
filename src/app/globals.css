@@ -183,6 +183,15 @@
   .marquee-mask { mask-image: none; }
 }
 
+/* "Our Presence on Meta" reels: the same CSS marquee, paused while off screen. */
+.marquee[data-paused] { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  /* A still row you can swipe, rather than wrapping seven tall cards. */
+  .reels-viewport { overflow-x: auto; scrollbar-width: none; mask-image: none; }
+  .reels-viewport .reels-track { justify-content: flex-start; }
+  .reels-viewport .reels-track > ul:first-child { flex-wrap: nowrap; justify-content: flex-start; }
+}
+
 /* Application questions slide in from the side they came from. */
 @keyframes q-forward {
   from { opacity: 0; transform: translateX(28px); }

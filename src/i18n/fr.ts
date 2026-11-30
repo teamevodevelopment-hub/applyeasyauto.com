@@ -568,6 +568,15 @@ const fr: Dictionary = {
     mapTitle: "Carte indiquant le bureau d'easyAuto au 6104 Perth St, Richmond (Ontario)",
   },
 
+  social: {
+    eyebrow: "Suivez-nous",
+    title: "Notre présence sur Meta",
+    body: "Des conseils francs sur le financement auto, partagés par notre équipe sur Instagram et Facebook (vidéos en anglais). Touchez une vidéo pour la regarder avec le son.",
+    follow: "Suivez-nous sur Instagram",
+    play: "Lire la vidéo {n} sur {total}",
+    close: "Fermer la vidéo",
+  },
+
   footer: {
     about: "Du financement auto pour les conducteurs {area}, peu importe votre historique de crédit. Faites votre demande en ligne en 2 minutes environ et parlez à un vrai conseiller en financement.",
     cta: "Voir mes options",
