@@ -1,4 +1,4 @@
-import { site } from "@/config/site";
+import { site, sitePhone } from "@/config/site";
 import { ROUTES, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
 import { Calculator } from "../home/Calculator";
@@ -24,7 +24,7 @@ export function HomePage({ locale }: { locale: Locale }) {
       logo: `${site.url}/brand/easyauto-logo.png`,
       email: site.email,
       inLanguage: locale === "fr" ? "fr-CA" : "en-CA",
-      ...(site.phone ? { telephone: site.phone } : {}),
+      ...(sitePhone ? { telephone: sitePhone } : {}),
       address: { "@type": "PostalAddress", ...site.postalAddress },
       areaServed: [
         { "@type": "State", name: "Ontario" },

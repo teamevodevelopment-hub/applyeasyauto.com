@@ -19,7 +19,7 @@ import {
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { site } from "@/config/site";
+import { site, sitePhone } from "@/config/site";
 import { THANK_YOU_VIDEO } from "@/config/video";
 import { ROUTES, fmt } from "@/i18n/config";
 import { useDict, useLocale } from "@/i18n/LocaleProvider";
@@ -498,6 +498,9 @@ export function ApplicationForm({ phoneCheck = false }: { phoneCheck?: boolean }
         window.sessionStorage.removeItem(STORE_KEY);
       } catch {}
       track("lead_submitted", {
+        // Unique per application: use it as the conversion's transaction ID in Tag Manager,
+        // so a resubmit or reload can't count the same lead twice.
+        lead_id: leadId,
         vehicle: answers.vehicle,
         credit: answers.credit,
         budget: Number(answers.budget),
@@ -961,8 +964,8 @@ function Done({ answers }: { answers: Answers }) {
       </div>
 
       <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-        {site.phone && (
-          <a href={`tel:${site.phone.replace(/[^\d+]/g, "")}`} className={buttonClass("primary", "lg")}>
+        {sitePhone && (
+          <a href={`tel:${sitePhone.replace(/[^\d+]/g, "")}`} className={buttonClass("primary", "lg")}>
             <Phone className="size-4" aria-hidden /> {r.call}
           </a>
         )}

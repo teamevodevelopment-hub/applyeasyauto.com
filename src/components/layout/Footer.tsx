@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { site } from "@/config/site";
+import { site, sitePhone } from "@/config/site";
 import { ROUTES, fmt, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
 import { anchorHref, navLinks } from "@/i18n/links";
@@ -46,9 +46,9 @@ export function Footer({ locale }: { locale: Locale }) {
             <div className="col-span-2 sm:col-span-1">
               <h2 className="font-display text-sm font-semibold text-white">{t.footer.contact}</h2>
               <ul className="mt-4 space-y-3 text-[15px]">
-                {site.phone && (
+                {sitePhone && (
                   <li>
-                    <a href={`tel:${site.phone.replace(/[^\d+]/g, "")}`} className="hover:text-white">{site.phone}</a>
+                    <a href={`tel:${sitePhone.replace(/[^\d+]/g, "")}`} className="hover:text-white">{sitePhone}</a>
                   </li>
                 )}
                 <li>

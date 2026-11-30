@@ -5,7 +5,7 @@ import * as m from "motion/react-m";
 import { ArrowRight, Menu, Phone, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { site } from "@/config/site";
+import { sitePhone } from "@/config/site";
 import { ROUTES, fmt } from "@/i18n/config";
 import { navLinks } from "@/i18n/links";
 import { useDict, useLocale } from "@/i18n/LocaleProvider";
@@ -33,7 +33,7 @@ export function Header() {
     };
   }, [open]);
 
-  const tel = site.phone ? `tel:${site.phone.replace(/[^\d+]/g, "")}` : null;
+  const tel = sitePhone ? `tel:${sitePhone.replace(/[^\d+]/g, "")}` : null;
 
   return (
     <>
@@ -61,7 +61,7 @@ export function Header() {
             {tel && (
               <a href={tel} className="hidden items-center gap-2 rounded-lg px-3 py-2 text-[15px] font-semibold text-ink/80 hover:text-brand-700 2xl:inline-flex">
                 <Phone className="size-4" aria-hidden />
-                {site.phone}
+                {sitePhone}
               </a>
             )}
             <div className="hidden sm:block">
@@ -123,7 +123,7 @@ export function Header() {
                 </Link>
                 {tel && (
                   <a href={tel} className={buttonClass("secondary", "lg", "w-full")}>
-                    <Phone className="size-4" aria-hidden /> {fmt(t.nav.call, { phone: site.phone ?? "" })}
+                    <Phone className="size-4" aria-hidden /> {fmt(t.nav.call, { phone: sitePhone ?? "" })}
                   </a>
                 )}
                 <p className="pt-2 text-center text-sm text-muted">{t.nav.menuNote}</p>

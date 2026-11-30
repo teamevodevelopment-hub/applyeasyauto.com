@@ -5,7 +5,7 @@ import * as m from "motion/react-m";
 import { Phone } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { site } from "@/config/site";
+import { sitePhone } from "@/config/site";
 import { ROUTES, fmt } from "@/i18n/config";
 import { useDict, useLocale } from "@/i18n/LocaleProvider";
 import { track } from "@/lib/tracking";
@@ -38,10 +38,10 @@ export function MobileCtaBar() {
             >
               {t.mobileBar.cta}
             </Link>
-            {site.phone && (
+            {sitePhone && (
               <a
-                href={`tel:${site.phone.replace(/[^\d+]/g, "")}`}
-                aria-label={fmt(t.nav.call, { phone: site.phone })}
+                href={`tel:${sitePhone.replace(/[^\d+]/g, "")}`}
+                aria-label={fmt(t.nav.call, { phone: sitePhone })}
                 className={buttonClass("secondary", "lg", "w-14 px-0")}
                 onClick={() => track("call_click", { location: "mobile_bar", locale })}
               >

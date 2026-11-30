@@ -1,5 +1,5 @@
 import { ArrowRight, Phone } from "lucide-react";
-import { site } from "@/config/site";
+import { sitePhone } from "@/config/site";
 import { ROUTES, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
 import { Reveal } from "../motion/Reveal";
@@ -20,9 +20,9 @@ export function FinalCta({ locale }: { locale: Locale }) {
             <ButtonLink href={ROUTES[locale].apply} variant="light">
               {t.cta} <ArrowRight className="size-4" aria-hidden />
             </ButtonLink>
-            {site.phone && (
-              <a href={`tel:${site.phone.replace(/[^\d+]/g, "")}`} className={buttonClass("ghost", "lg", "text-white hover:bg-white/10 hover:text-white")}>
-                <Phone className="size-4" aria-hidden /> {site.phone}
+            {sitePhone && (
+              <a href={`tel:${sitePhone.replace(/[^\d+]/g, "")}`} className={buttonClass("ghost", "lg", "text-white hover:bg-white/10 hover:text-white")}>
+                <Phone className="size-4" aria-hidden /> {sitePhone}
               </a>
             )}
           </div>
