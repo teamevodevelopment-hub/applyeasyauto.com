@@ -1,5 +1,6 @@
 import { draftSchema, leadRequestSchema, leadSchema, phoneDigits, type Draft } from "@/lib/application";
 import { estimateForMonthly } from "@/lib/finance";
+import { leadEmailEnabled, sendLeadEmail } from "@/lib/lead-email";
 import { phoneCheckEnabled, readToken } from "@/lib/phone-verify";
 
 /**
@@ -74,7 +75,7 @@ function payloadFor(d: Draft, meta: { leadId: string; stage: "partial" | "comple
 async function forward(payload: object, reference: string, stage: string) {
   const webhook = process.env.LEAD_WEBHOOK_URL;
   if (!webhook) {
-    if (stage === "complete") console.warn(`[leads] ${reference} received but LEAD_WEBHOOK_URL is not set, so it was not delivered anywhere.`);
+    if (stage === "complete" && !leadEmailEnabled()) console.warn(`[leads] ${reference} received but LEAD_WEBHOOK_URL is not set, so it was not delivered anywhere.`);
     return;
   }
   try {
@@ -130,7 +131,7 @@ export async function POST(request: Request) {
       at: new Date().toISOString(),
     },
   };
-  await forward(payload, reference, stage);
+  await Promise.all([forward(payload, reference, stage), sendLeadEmail(payload)]);
 
   const estimate = estimateForMonthly(lead.budget, lead.credit);
   return Response.json({ ok: true, reference, estimate });

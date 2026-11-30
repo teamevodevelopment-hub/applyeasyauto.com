@@ -25,6 +25,7 @@ Copy `.env.example` to `.env.local` and fill in:
 | Variable | What it does |
 | --- | --- |
 | `LEAD_WEBHOOK_URL` | Every application is POSTed here as JSON (CRM, Zapier, Make, Google Sheets…), **including unfinished ones**. **Without it, leads are accepted but go nowhere.** |
+| `RESEND_API_KEY`, `LEAD_EMAIL_TO`, `LEAD_EMAIL_FROM` | Emails each **finished** application to `LEAD_EMAIL_TO` (comma-separate several addresses) through Resend, as a stopgap before a CRM. Verify `applyeasyauto.com` in Resend first. Replying to the email replies to the applicant. Unfinished applications are not emailed; they only go to the webhook. Works alongside `LEAD_WEBHOOK_URL`. |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Turns on address search in the application (Google Maps JavaScript API with **Places API (New)** enabled). Restrict the key to your domains in Google Cloud. Without it, people type their address into plain fields. |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_VERIFY_SERVICE_SID`, `TWILIO_API_KEY`, `TWILIO_API_SECRET` | Turns on the text-message code check for the applicant's phone (Twilio Verify). Applicants can't submit until the code is entered; if texts are unavailable (Twilio down or out of credit) they continue and the lead arrives with `phoneVerified: false`. Your CRM receives `applicant.phoneVerified`. Redeploy after setting. |
 | `NEXT_PUBLIC_GTM_ID` | Loads Google Tag Manager. |
