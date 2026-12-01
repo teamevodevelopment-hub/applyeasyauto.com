@@ -50,7 +50,7 @@ import { FieldError, MoneyInput, SelectGroup, TextInput, inputClass } from "./Fi
 
 const STORE_KEY = "ea-application-v3";
 const NOTIFIED_KEY = "ea-partial-notified"; // leadId whose "partial lead" email was already requested
-const AUTOSAVE_MS = 2500;
+const CRM_SENT_KEY = "ea-crm-sent"; // leadId already sent to the CRM (partial on leave, or complete)
 /** Pause after a tap so the visitor sees their choice before the next question. */
 const PICK_DELAY_MS = 260;
 /** Seconds before "Text me a new code" can be tapped again. */
@@ -181,10 +181,8 @@ export function ApplicationForm({ phoneCheck = false }: { phoneCheck?: boolean }
   const [summary, setSummary] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
-  const [saved, setSaved] = useState(false);
   const [honeypot, setHoneypot] = useState("");
   const cardRef = useRef<HTMLDivElement>(null);
-  const lastSent = useRef("");
   const pickTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const moved = useRef(false);
   // Text-code check
@@ -245,36 +243,61 @@ export function ApplicationForm({ phoneCheck = false }: { phoneCheck?: boolean }
     el?.focus({ preventScroll: true });
   }, [question.id]);
 
-  // ---------- Partial saves: record the application even if it's abandoned ----------
+  // ---------- The CRM hears about each application once ----------
+  // Every lead the CRM webhook receives starts its automation (a new opportunity and a text
+  // to the applicant), so each applicant is sent exactly once:
+  //  - they submit: the complete application (submit());
+  //  - they entered a phone number and then leave (close the tab, switch apps, lock the
+  //    phone): one partial lead with everything filled in so far.
+  // Leaving from the text-code step only counts if the page closes, since reading the code
+  // often means switching to Messages and coming straight back.
   const full = useCallback((): Answers => ({ ...answers, dateOfBirth: dobString(dob) || undefined }), [answers, dob]);
   const hasContact = Boolean(answers.firstName?.trim() || answers.lastName?.trim() || answers.email?.trim() || answers.phone?.trim());
+  const hasPhone = FIELD_RULES.phone.safeParse(answers.phone ?? "").success;
   const sectionsDone = question.section;
+  const crmSent = useRef(false);
+  const markCrmSent = useCallback(() => {
+    crmSent.current = true;
+    try {
+      window.sessionStorage.setItem(CRM_SENT_KEY, leadId);
+    } catch {}
+  }, [leadId]);
 
-  const send = useCallback(
-    (stepsDone: number, beacon = false) => {
-      if (!hasContact || result) return;
+  const sendPartialOnLeave = useCallback(
+    (closing: boolean) => {
+      if (result || submitting || !hasPhone || crmSent.current) return;
+      try {
+        if (window.sessionStorage.getItem(CRM_SENT_KEY) === leadId) return;
+      } catch {}
+      if (!closing && question.id === "phoneCode") return;
+      markCrmSent();
       const body = JSON.stringify({
         leadId,
         stage: "partial",
-        step: stepsDone,
+        step: sectionsDone,
+        final: true,
         data: { ...full(), locale, company: honeypot, attribution: readAttribution() },
       });
-      if (body === lastSent.current) return;
-      lastSent.current = body;
-      if (beacon && typeof navigator.sendBeacon === "function") {
-        navigator.sendBeacon("/api/leads", new Blob([body], { type: "application/json" }));
-        return;
-      }
-      fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true })
-        .then((r) => r.ok && setSaved(true))
-        .catch(() => (lastSent.current = ""));
+      if (typeof navigator.sendBeacon === "function" && navigator.sendBeacon("/api/leads", new Blob([body], { type: "application/json" }))) return;
+      fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
     },
-    [hasContact, result, leadId, full, locale, honeypot],
+    [result, submitting, hasPhone, leadId, question.id, markCrmSent, sectionsDone, full, locale, honeypot],
   );
 
+  useEffect(() => {
+    const hidden = () => document.visibilityState === "hidden" && sendPartialOnLeave(false);
+    const closing = () => sendPartialOnLeave(true);
+    document.addEventListener("visibilitychange", hidden);
+    window.addEventListener("pagehide", closing);
+    return () => {
+      document.removeEventListener("visibilitychange", hidden);
+      window.removeEventListener("pagehide", closing);
+    };
+  }, [sendPartialOnLeave]);
+
   // The moment a phone number is in, ask the server to email the team once ("Partial lead,
-  // call now"), so a visitor who stops here can still be called. Once per application,
-  // even across reloads; the full "New application" email still follows on submit.
+  // call now"), so a visitor who stops here can still be called. Email only: the CRM isn't
+  // told until they submit or leave. Once per application, even across reloads.
   const notifiedTeam = useRef(false);
   const notifyTeam = (a: Answers, stepsDone: number) => {
     if (result || notifiedTeam.current) return;
@@ -292,25 +315,6 @@ export function ApplicationForm({ phoneCheck = false }: { phoneCheck?: boolean }
     });
     fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
   };
-
-  // Save a moment after they stop typing…
-  useEffect(() => {
-    if (!hasContact || result) return;
-    const timer = setTimeout(() => send(sectionsDone), AUTOSAVE_MS);
-    return () => clearTimeout(timer);
-  }, [answers, dob, sectionsDone, hasContact, result, send]);
-
-  // …and immediately if they close or leave the tab.
-  useEffect(() => {
-    const flush = () => document.visibilityState === "hidden" && send(sectionsDone, true);
-    const leave = () => send(sectionsDone, true);
-    document.addEventListener("visibilitychange", flush);
-    window.addEventListener("pagehide", leave);
-    return () => {
-      document.removeEventListener("visibilitychange", flush);
-      window.removeEventListener("pagehide", leave);
-    };
-  }, [send, sectionsDone]);
 
   // ---------- Validation, one question at a time ----------
   function validate(id: QId, a: Answers = full()): Errors {
@@ -389,7 +393,6 @@ export function ApplicationForm({ phoneCheck = false }: { phoneCheck?: boolean }
     track("apply_question", { question: from.id, index: QUESTIONS.findIndex((q) => q.id === from.id) + 1, locale });
     if (next.section > from.section) {
       track("apply_step", { step: SECTION_NAMES[from.section], index: from.section + 1, locale });
-      send(next.section);
     }
     if (from.id === "phone") {
       track("lead_contact_captured", { locale });
@@ -517,7 +520,7 @@ export function ApplicationForm({ phoneCheck = false }: { phoneCheck?: boolean }
         return;
       }
       if (!res.ok) throw new Error();
-      lastSent.current = "done";
+      markCrmSent(); // the complete application went to the CRM: nothing more on leave
       setResult({ reference: json.reference, estimate: json.estimate ?? null });
       try {
         window.sessionStorage.removeItem(STORE_KEY);
@@ -635,7 +638,8 @@ export function ApplicationForm({ phoneCheck = false }: { phoneCheck?: boolean }
               <span />
             )}
             <span className="flex items-center gap-3 text-[13px] font-semibold">
-              {saved && (
+              {/* Progress is kept in this tab (sessionStorage) once they've started giving details. */}
+              {hasContact && (
                 <span className="inline-flex items-center gap-1.5 text-success-700" role="status">
                   <CloudCheck className="size-4" aria-hidden /> <span className="hidden sm:inline">{t.saved}</span>
                 </span>

@@ -7,12 +7,14 @@ import { phoneCheckEnabled, readToken } from "@/lib/phone-verify";
 /**
  * Receives applications, including unfinished ones.
  *
- * The form calls this as the visitor goes ("partial") and once more on submit
- * ("complete"), always with the same leadId. Every call is forwarded to
- * LEAD_WEBHOOK_URL in the CRM's format (see lead-crm.ts), with the same
- * "Lead ID" each time, so the CRM should create or update one lead.
- * A partial application is only forwarded once it has a valid email or phone,
- * which the CRM needs to match the contact.
+ * The CRM webhook (LEAD_WEBHOOK_URL, in the CRM's format, see lead-crm.ts) starts an
+ * automation for every lead it receives (a new opportunity and a text to the applicant),
+ * so each applicant reaches it once:
+ * - "complete": the submitted application;
+ * - "partial" with `final`: the visitor gave a phone number and left without submitting.
+ * Other partial calls never reach the CRM. With `notify` (sent once, when the phone is
+ * entered) the team gets a "Partial lead, call now" email instead.
+ * A partial application is only used once it has a valid email or phone.
  * Personal details are never written to logs.
  *
  * When the text-code check is on (Twilio set up), a finished application needs
@@ -20,26 +22,27 @@ import { phoneCheckEnabled, readToken } from "@/lib/phone-verify";
  * true (code entered), false (not yet, or texts were unavailable), null (check is off).
  */
 
-// Partial-lead emails can be requested by anyone who reaches the form, so cap them per
-// visitor and per server instance (best effort, in memory), to keep bots from flooding
-// the inbox. Real applicants trigger one each.
-const PARTIAL_EMAIL_WINDOW_MS = 60 * 60 * 1000;
-const PARTIAL_EMAILS_PER_IP = 3;
-const PARTIAL_EMAILS_PER_INSTANCE = 60;
-const partialEmails = new Map<string, number[]>();
-let instanceEmails: number[] = [];
-function allowPartialEmail(ip: string) {
-  const now = Date.now();
-  const fresh = (list: number[]) => list.filter((t) => now - t < PARTIAL_EMAIL_WINDOW_MS);
-  instanceEmails = fresh(instanceEmails);
-  const mine = fresh(partialEmails.get(ip) ?? []);
-  if (mine.length >= PARTIAL_EMAILS_PER_IP || instanceEmails.length >= PARTIAL_EMAILS_PER_INSTANCE) return false;
-  mine.push(now);
-  instanceEmails.push(now);
-  partialEmails.set(ip, mine);
-  if (partialEmails.size > 5000) partialEmails.clear(); // keep memory bounded
-  return true;
+// Partial-lead emails and partial leads to the CRM can be requested by anyone who reaches
+// the form, so cap them per visitor and per server instance (best effort, in memory), to
+// keep bots from flooding the inbox or the CRM. Real applicants trigger one of each.
+function limiter(perIp: number, perInstance: number, windowMs = 60 * 60 * 1000) {
+  const byIp = new Map<string, number[]>();
+  let all: number[] = [];
+  return (ip: string) => {
+    const now = Date.now();
+    const fresh = (list: number[]) => list.filter((t) => now - t < windowMs);
+    all = fresh(all);
+    const mine = fresh(byIp.get(ip) ?? []);
+    if (mine.length >= perIp || all.length >= perInstance) return false;
+    mine.push(now);
+    all.push(now);
+    byIp.set(ip, mine);
+    if (byIp.size > 5000) byIp.clear(); // keep memory bounded
+    return true;
+  };
 }
+const allowPartialEmail = limiter(3, 60);
+const allowPartialLead = limiter(3, 60);
 
 const referenceFor = (leadId: string) => "EA-" + leadId.replace(/-/g, "").slice(0, 6).toUpperCase();
 
@@ -125,7 +128,7 @@ export async function POST(request: Request) {
 
   const envelope = leadRequestSchema.safeParse(body);
   if (!envelope.success) return Response.json({ ok: false, error: "Invalid request" }, { status: 400 });
-  const { leadId, stage, step, notify, data } = envelope.data;
+  const { leadId, stage, step, notify, final, data } = envelope.data;
   const reference = referenceFor(leadId);
 
   if (stage === "partial") {
@@ -133,12 +136,14 @@ export async function POST(request: Request) {
     if (!parsedDraft.success) return Response.json({ ok: false, error: "Invalid request" }, { status: 400 });
     const draft = parsedDraft.data;
     const hasContact = Boolean(draft.email || draft.phone); // only valid values survive draftSchema
-    if (!draft.company && hasContact) {
+    if (!draft.company && hasContact && (notify || final)) {
       const payload = payloadFor(draft, { leadId, stage, step, request });
       const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-      // The team hears about a partial lead once, when the phone number is entered (the form asks via `notify`).
+      // The team's email, once, when the phone number is entered.
       const email = notify && draft.phone && leadEmailEnabled() && allowPartialEmail(ip) ? sendLeadEmail(payload) : null;
-      await Promise.all([forward(payload, reference, stage), email]);
+      // The CRM, once, when they left without submitting.
+      const crm = final && allowPartialLead(ip) ? forward(payload, reference, stage) : null;
+      await Promise.all([email, crm]);
     }
     return Response.json({ ok: true, reference });
   }

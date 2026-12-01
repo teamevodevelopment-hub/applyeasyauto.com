@@ -48,11 +48,12 @@ For French Google Ads campaigns, use `/fr` and `/fr/demande` as final URLs.
 
 ## How applications are recorded
 
-The form records applications **as people fill them in**, so you still get the lead if someone leaves midway:
-- It saves when they move to the next step, about 2.5 seconds after they stop typing, and when they close or leave the tab.
-- Saving starts once a name, email or phone number has been entered. The contact step tells visitors their answers are saved as they go.
-- An unfinished application goes to the CRM only once it has a valid email or phone, which the CRM needs to match the contact.
-- Every save for one visitor has the same `Lead ID` (the reference, e.g. `EA-E5C15C`), email and phone. **Your CRM workflow should create the contact on the first message and update it on later ones**, not create a new one each time. One visitor can send 10–20 updates while typing.
+Each applicant reaches the CRM webhook **once**, because every webhook starts the CRM's automation (a new opportunity and a text to the applicant):
+- **They submit:** the complete application is sent.
+- **They entered a phone number, then left without submitting** (closed the tab, switched apps, locked the phone): one partial lead is sent, with everything they'd filled in so far. Leaving from the text-code step only counts if the page closes, since people switch to Messages to read the code.
+- If someone leaves (partial sent), comes back in the same tab and then submits, the CRM gets the complete one too, with the same `Lead ID` (the reference, e.g. `EA-E5C15C`), email and phone. Set the workflow to **create or update** the contact and opportunity, and turn **Allow re-entry** off, so that case can't text them twice.
+- Separately, the team gets a **"Partial lead, call now" email** (via Resend) the moment a phone number is entered, and the full "New application" email on submit.
+- Progress is kept in the visitor's browser tab (sessionStorage), so a reload doesn't lose answers.
 - `Lead Stage` is `"Partial"` until they submit, then `"Complete"` (the `subject` also changes from "Partial Lead - …" to "New Lead - …"). `Consent for Credit Check` is `"true"` only on the complete one. `Steps Completed` (e.g. `"2 of 4"`) shows how far they got. **Branch your workflow on `Lead Stage`**, so that alerts or texts to the applicant fire once, on `Complete`.
 - Only follow up on a partial lead by phone, or by email/text where your CASL basis allows it. The applicant hasn't given the full consent on step 4 yet.
 

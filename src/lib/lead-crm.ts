@@ -7,8 +7,9 @@ import { phoneDigits } from "./application";
  * webhook expects: flat "Title Case" fields plus an ADF XML summary, matching
  * the format the CRM workflow was built on.
  *
- * Sent for unfinished ("Partial") and finished ("Complete") applications. Every
- * send for one visitor has the same "Lead ID", so the CRM should update one lead.
+ * Sent once per applicant: "Complete" when they submit, or "Partial" when they gave a
+ * phone number and left without submitting (see app/api/leads/route.ts). Both carry the
+ * same "Lead ID", so a visitor who leaves and later submits updates one lead.
  */
 
 export type LeadPayload = {

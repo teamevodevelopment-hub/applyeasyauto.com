@@ -130,8 +130,10 @@ export const leadRequestSchema = z.object({
   leadId: z.string().uuid(),
   stage: z.enum(["partial", "complete"]),
   step: z.number().int().min(0).max(STEP_FIELDS.length),
-  /** Partial only: also email the team ("Partial lead, call now"). Sent once, when the phone is entered. */
+  /** Partial only: email the team ("Partial lead, call now"). Sent once, when the phone is entered. */
   notify: z.boolean().optional(),
+  /** Partial only: the visitor left without submitting; send this partial lead to the CRM (once). */
+  final: z.boolean().optional(),
   data: z.unknown(),
 });
 
