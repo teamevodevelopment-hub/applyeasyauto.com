@@ -66,7 +66,7 @@ The form records applications **as people fill them in**, so you still get the l
 - [ ] Legal business name.
 - [ ] Hours.
 - [ ] Service area.
-- [ ] Confirm `hello@` and `privacy@applyeasyauto.com` inboxes exist.
+- [x] `hello@applyeasyauto.com` is the inbox for customers and privacy requests.
 
 ### Rates
 `src/lib/finance.ts` holds `RATE_FLOOR` (5.49%, the "as low as" rate on the Rates page, the Excellent credit band and the FAQ) and the example APR for each credit band.

@@ -14,7 +14,7 @@ export const site = {
 
   // Contact
   email: "hello@applyeasyauto.com",
-  privacyEmail: "privacy@applyeasyauto.com", // CONFIRM: inbox for privacy requests
+  privacyEmail: "hello@applyeasyauto.com", // privacy requests go to the main inbox
   phone: "+1 613-706-1627" as string | null, // always shown on the Contact page
   // Also show the phone in the header, phone menu, bottom bar, footer, call-to-action banners,
   // the after-application screen and the homepage schema. Off: the number lives on Contact only.

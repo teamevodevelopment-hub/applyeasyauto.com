@@ -49,6 +49,7 @@ import { ThankYouVideo } from "./ThankYouVideo";
 import { FieldError, MoneyInput, SelectGroup, TextInput, inputClass } from "./Fields";
 
 const STORE_KEY = "ea-application-v3";
+const NOTIFIED_KEY = "ea-partial-notified"; // leadId whose "partial lead" email was already requested
 const AUTOSAVE_MS = 2500;
 /** Pause after a tap so the visitor sees their choice before the next question. */
 const PICK_DELAY_MS = 260;
@@ -271,6 +272,27 @@ export function ApplicationForm({ phoneCheck = false }: { phoneCheck?: boolean }
     [hasContact, result, leadId, full, locale, honeypot],
   );
 
+  // The moment a phone number is in, ask the server to email the team once ("Partial lead,
+  // call now"), so a visitor who stops here can still be called. Once per application,
+  // even across reloads; the full "New application" email still follows on submit.
+  const notifiedTeam = useRef(false);
+  const notifyTeam = (a: Answers, stepsDone: number) => {
+    if (result || notifiedTeam.current) return;
+    try {
+      if (window.sessionStorage.getItem(NOTIFIED_KEY) === leadId) return;
+      window.sessionStorage.setItem(NOTIFIED_KEY, leadId);
+    } catch {}
+    notifiedTeam.current = true;
+    const body = JSON.stringify({
+      leadId,
+      stage: "partial",
+      step: stepsDone,
+      notify: true,
+      data: { ...a, dateOfBirth: dobString(dob) || undefined, locale, company: honeypot, attribution: readAttribution() },
+    });
+    fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
+  };
+
   // Save a moment after they stop typing…
   useEffect(() => {
     if (!hasContact || result) return;
@@ -369,7 +391,10 @@ export function ApplicationForm({ phoneCheck = false }: { phoneCheck?: boolean }
       track("apply_step", { step: SECTION_NAMES[from.section], index: from.section + 1, locale });
       send(next.section);
     }
-    if (from.id === "phone") track("lead_contact_captured", { locale });
+    if (from.id === "phone") {
+      track("lead_contact_captured", { locale });
+      notifyTeam(a, from.section);
+    }
     if (next.id === "phoneCode") {
       const digits = phoneDigits(a.phone ?? "");
       // Text a code, unless one went to this number moments ago and is still good.

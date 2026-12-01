@@ -2,10 +2,12 @@ import { formatPhone } from "./application";
 import { CREDIT_TIERS } from "./finance";
 
 /**
- * Emails each finished application to the team (via Resend), as a stopgap until
- * a CRM takes leads from LEAD_WEBHOOK_URL. Only "complete" applications are
- * emailed: unfinished ones are saved many times as the visitor types, which
- * would flood the inbox.
+ * Emails applications to the team (via Resend), alongside the CRM webhook:
+ * - "Partial lead, call now": once per applicant, the moment they enter a phone
+ *   number (the form asks for it with `notify`), so someone who stops partway
+ *   can still be called. Unfinished applications are saved many times as the
+ *   visitor types, so only that one request is emailed.
+ * - "New application": every finished application.
  *
  * Needs RESEND_API_KEY and LEAD_EMAIL_TO. Personal details are never logged.
  *
@@ -15,6 +17,8 @@ import { CREDIT_TIERS } from "./finance";
 
 type Payload = {
   reference: string;
+  stage?: "partial" | "complete";
+  stepsCompleted?: number;
   language: string;
   updatedAt: string;
   applicant: { firstName: string | null; lastName: string | null; email: string | null; phone: string | null; phoneVerified: boolean | null; dateOfBirth: string | null };
@@ -129,6 +133,7 @@ const section = (title: string, rows: [string, string | null][]) => {
 
 export function renderLeadEmail(p: Payload) {
   const a = p.applicant;
+  const partial = p.stage === "partial";
   const name = [a.firstName, a.lastName].filter(Boolean).join(" ") || "New applicant";
   const phone = a.phone ? formatPhone(a.phone) : null;
   const fr = p.language === "fr";
@@ -161,7 +166,7 @@ export function renderLeadEmail(p: Payload) {
   const preheader = [phone, vehicle && `${vehicle}`, p.request.monthlyBudget && `${money(p.request.monthlyBudget)}/mo budget`, cr && `${cr.name} credit`].filter(Boolean).join(" · ");
 
   const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>New application ${esc(p.reference)}</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>${partial ? "Partial lead" : "New application"} ${esc(p.reference)}</title>
 <style>@media (max-width:480px){.pad{padding-left:18px!important;padding-right:18px!important}.stat-value{font-size:16px!important}}</style></head>
 <body style="margin:0;padding:0;background:${C.surface};font-family:${FONT};-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preheader)}&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>
@@ -172,9 +177,20 @@ export function renderLeadEmail(p: Payload) {
   <tr><td class="pad" style="background:${C.navy};padding:22px 28px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
       <td valign="middle"><img src="${LOGO}" width="128" alt="easyAuto" style="display:block;width:128px;height:auto;border:0;color:#ffffff;font-size:20px;font-weight:800"></td>
-      <td valign="middle" align="right" style="font-size:12px;color:#c3d6f6;font-weight:600">New application<br><span style="color:#ffffff;font-size:15px;font-weight:800;letter-spacing:.04em">${esc(p.reference)}</span></td>
+      <td valign="middle" align="right" style="font-size:12px;color:#c3d6f6;font-weight:600">${partial ? "Partial lead" : "New application"}<br><span style="color:#ffffff;font-size:15px;font-weight:800;letter-spacing:.04em">${esc(p.reference)}</span></td>
     </tr></table>
   </td></tr>
+
+  ${
+    partial
+      ? `<!-- partial notice -->
+  <tr><td class="pad" style="padding:20px 28px 0">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.amberSoft};border-radius:12px"><tr><td style="padding:14px 16px;font-size:14px;line-height:20px;color:${C.amber}">
+      <strong>Still applying, call now.</strong> They've entered their contact details but haven't finished the application yet. A quick call often saves it. You'll get the full application in a second email if they finish.
+    </td></tr></table>
+  </td></tr>`
+      : ""
+  }
 
   <!-- applicant -->
   <tr><td class="pad" style="padding:26px 28px 4px">
@@ -224,7 +240,7 @@ export function renderLeadEmail(p: Payload) {
   <!-- footer -->
   <tr><td class="pad" style="padding:28px 28px 26px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ${C.line}"><tr><td style="padding-top:16px;font-size:12px;line-height:18px;color:${C.muted}">
-      Submitted on <a href="https://www.applyeasyauto.com" style="color:${C.brand};text-decoration:none;font-weight:600">applyeasyauto.com</a>. Replying to this email writes to the applicant.<br>
+      ${partial ? "Started" : "Submitted"} on <a href="https://www.applyeasyauto.com" style="color:${C.brand};text-decoration:none;font-weight:600">applyeasyauto.com</a>. Replying to this email writes to the applicant.<br>
       This email contains personal and financial information. Please don't forward it outside the team.
     </td></tr></table>
   </td></tr>
@@ -234,7 +250,7 @@ export function renderLeadEmail(p: Payload) {
 </body></html>`;
 
   const text = [
-    `New application ${p.reference}: ${name}`,
+    partial ? `Partial lead ${p.reference}: ${name} (still applying, call now)` : `New application ${p.reference}: ${name}`,
     preheader,
     "",
     `Phone: ${phone ?? "—"}${a.phoneVerified === true ? " (verified)" : a.phoneVerified === false ? " (not verified)" : ""}`,
@@ -254,15 +270,15 @@ export function renderLeadEmail(p: Payload) {
     `Monthly income: ${money(p.profile.monthlyIncome) ?? "—"}`,
     "",
     `Source: ${source ?? "Direct / organic"}`,
-    `Submitted: ${submittedAt(p.updatedAt)}`,
+    `${partial ? "Started" : "Submitted"}: ${submittedAt(p.updatedAt)}`,
   ].join("\n");
 
-  return { html, text, name };
+  return { html, text, name, partial };
 }
 
 export async function sendLeadEmail(p: Payload) {
   if (!leadEmailEnabled()) return;
-  const { html, text, name } = renderLeadEmail(p);
+  const { html, text, name, partial } = renderLeadEmail(p);
   const extras = [p.request.vehicle && label(VEHICLES, p.request.vehicle), p.request.monthlyBudget && `${money(p.request.monthlyBudget)}/mo`].filter(Boolean).join(", ");
   try {
     const res = await fetch("https://api.resend.com/emails", {
@@ -272,7 +288,7 @@ export async function sendLeadEmail(p: Payload) {
         from: process.env.LEAD_EMAIL_FROM || "easyAuto Applications <leads@applyeasyauto.com>",
         to: process.env.LEAD_EMAIL_TO!.split(",").map((s) => s.trim()).filter(Boolean),
         reply_to: p.applicant.email ?? undefined,
-        subject: `🚗 New application: ${name}${extras ? ` · ${extras}` : ""}${p.language === "fr" ? " · FR" : ""} [${p.reference}]`,
+        subject: `${partial ? "⏳ Partial lead, call now" : "🚗 New application"}: ${name}${extras ? ` · ${extras}` : ""}${p.language === "fr" ? " · FR" : ""} [${p.reference}]`,
         html,
         text,
       }),

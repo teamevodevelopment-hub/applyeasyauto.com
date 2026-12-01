@@ -20,6 +20,27 @@ import { phoneCheckEnabled, readToken } from "@/lib/phone-verify";
  * true (code entered), false (not yet, or texts were unavailable), null (check is off).
  */
 
+// Partial-lead emails can be requested by anyone who reaches the form, so cap them per
+// visitor and per server instance (best effort, in memory), to keep bots from flooding
+// the inbox. Real applicants trigger one each.
+const PARTIAL_EMAIL_WINDOW_MS = 60 * 60 * 1000;
+const PARTIAL_EMAILS_PER_IP = 3;
+const PARTIAL_EMAILS_PER_INSTANCE = 60;
+const partialEmails = new Map<string, number[]>();
+let instanceEmails: number[] = [];
+function allowPartialEmail(ip: string) {
+  const now = Date.now();
+  const fresh = (list: number[]) => list.filter((t) => now - t < PARTIAL_EMAIL_WINDOW_MS);
+  instanceEmails = fresh(instanceEmails);
+  const mine = fresh(partialEmails.get(ip) ?? []);
+  if (mine.length >= PARTIAL_EMAILS_PER_IP || instanceEmails.length >= PARTIAL_EMAILS_PER_INSTANCE) return false;
+  mine.push(now);
+  instanceEmails.push(now);
+  partialEmails.set(ip, mine);
+  if (partialEmails.size > 5000) partialEmails.clear(); // keep memory bounded
+  return true;
+}
+
 const referenceFor = (leadId: string) => "EA-" + leadId.replace(/-/g, "").slice(0, 6).toUpperCase();
 
 /** true = code entered, false = not checked (or texts were down), null = the check is off. */
@@ -104,13 +125,21 @@ export async function POST(request: Request) {
 
   const envelope = leadRequestSchema.safeParse(body);
   if (!envelope.success) return Response.json({ ok: false, error: "Invalid request" }, { status: 400 });
-  const { leadId, stage, step, data } = envelope.data;
+  const { leadId, stage, step, notify, data } = envelope.data;
   const reference = referenceFor(leadId);
 
   if (stage === "partial") {
-    const draft = draftSchema.parse(data);
+    const parsedDraft = draftSchema.safeParse(data);
+    if (!parsedDraft.success) return Response.json({ ok: false, error: "Invalid request" }, { status: 400 });
+    const draft = parsedDraft.data;
     const hasContact = Boolean(draft.email || draft.phone); // only valid values survive draftSchema
-    if (!draft.company && hasContact) await forward(payloadFor(draft, { leadId, stage, step, request }), reference, stage);
+    if (!draft.company && hasContact) {
+      const payload = payloadFor(draft, { leadId, stage, step, request });
+      const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+      // The team hears about a partial lead once, when the phone number is entered (the form asks via `notify`).
+      const email = notify && draft.phone && leadEmailEnabled() && allowPartialEmail(ip) ? sendLeadEmail(payload) : null;
+      await Promise.all([forward(payload, reference, stage), email]);
+    }
     return Response.json({ ok: true, reference });
   }
 
