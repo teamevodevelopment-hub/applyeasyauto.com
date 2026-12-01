@@ -24,7 +24,11 @@ export function track(event: string, data: Record<string, unknown> = {}) {
   window.dataLayer.push({ event, ...data });
 }
 
-/** Store ad click IDs and UTM tags from the landing URL (first touch wins). */
+/**
+ * Remember where the visitor came from, for the lead (first touch wins): the first page
+ * they landed on and the site that sent them, always, plus ad click IDs and UTM tags when
+ * the link has them. A later page with ad tags fills them in if the first one had none.
+ */
 export function captureAttribution() {
   try {
     const params = new URLSearchParams(window.location.search);
@@ -34,12 +38,12 @@ export function captureAttribution() {
       if (value) found[key] = value.slice(0, 200);
     }
     const existing = readAttribution();
-    if (Object.keys(found).length && !existing.gclid) {
-      window.sessionStorage.setItem(
-        ATTRIBUTION_KEY,
-        JSON.stringify({ ...existing, ...found, landingPage: (window.location.pathname + window.location.search).slice(0, 300), referrer: document.referrer.slice(0, 300) }),
-      );
-    }
+    const here = { landingPage: (window.location.pathname + window.location.search).slice(0, 300), referrer: document.referrer.slice(0, 300) };
+    const hasTags = Object.keys(found).length > 0;
+    const first = !existing.landingPage;
+    if (first) window.sessionStorage.setItem(ATTRIBUTION_KEY, JSON.stringify({ ...here, ...found }));
+    else if (hasTags && !existing.gclid && !existing.fbclid && !existing.utm_source)
+      window.sessionStorage.setItem(ATTRIBUTION_KEY, JSON.stringify({ ...existing, ...found, landingPage: here.landingPage }));
   } catch {}
 }
 

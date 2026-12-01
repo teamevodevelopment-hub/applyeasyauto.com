@@ -1,5 +1,6 @@
 import { formatPhone } from "./application";
 import { CREDIT_TIERS } from "./finance";
+import { leadSource } from "./lead-source";
 
 /**
  * Emails applications to the team (via Resend), alongside the CRM webhook:
@@ -36,6 +37,7 @@ type Payload = {
     monthlyIncome: number | null;
   };
   attribution: Record<string, string>;
+  client?: { userAgent: string | null };
   estimate: { low: number; high: number; assumedApr: number; months: number } | null;
   consent?: { marketing: boolean };
 };
@@ -141,7 +143,7 @@ export function renderLeadEmail(p: Payload) {
   const years = age(a.dateOfBirth);
   const vehicle = label(VEHICLES, p.request.vehicle);
   const place = [p.address.city, p.address.province].filter(Boolean).join(", ");
-  const source = humanize(p.attribution.utm_source ?? null) || p.attribution.source || (p.attribution.gclid || p.attribution.gbraid || p.attribution.wbraid ? "Google Ads" : null);
+  const src = leadSource(p.attribution, p.client?.userAgent);
 
   const pills = [
     a.phoneVerified === true && pill("✓ Phone verified", C.green, C.greenSoft),
@@ -231,9 +233,14 @@ export function renderLeadEmail(p: Payload) {
     ["Time there", duration(p.profile.timeWithIncome)],
     ["Monthly income", p.profile.monthlyIncome === null ? null : money(p.profile.monthlyIncome)],
   ])}
-  ${section("Tracking", [
-    ["Source", source ?? "Direct / organic"],
-    ["Campaign", p.attribution.utm_campaign ?? null],
+  ${section("Where they came from", [
+    ["Source", src.source],
+    ["Keyword", src.keyword],
+    ["Campaign", src.campaign],
+    ["Ad", src.ad],
+    ["Device", src.device],
+    ["Referrer", src.referrer],
+    ["Click ID", src.clickId],
     ["Marketing consent", p.consent ? (p.consent.marketing ? "Yes" : "No") : null],
   ])}
 
@@ -269,7 +276,7 @@ export function renderLeadEmail(p: Payload) {
     `Time there: ${duration(p.profile.timeWithIncome) ?? "—"}`,
     `Monthly income: ${money(p.profile.monthlyIncome) ?? "—"}`,
     "",
-    `Source: ${source ?? "Direct / organic"}`,
+    `Source: ${src.summary}`,
     `${partial ? "Started" : "Submitted"}: ${submittedAt(p.updatedAt)}`,
   ].join("\n");
 

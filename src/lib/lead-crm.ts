@@ -1,4 +1,5 @@
 import { site } from "@/config/site";
+import { leadSource } from "./lead-source";
 import { CREDIT_TIERS } from "./finance";
 import { phoneDigits } from "./application";
 
@@ -74,7 +75,9 @@ export function toLeadConnector(p: LeadPayload) {
   const estimate = p.estimate ? `$${p.estimate.low}-$${p.estimate.high} at ${p.estimate.assumedApr}% over ${p.estimate.months} months` : "";
   const name = [a.firstName, a.lastName].filter(Boolean).join(" ") || "Unknown";
 
+  const src = leadSource(at, p.client.userAgent);
   const notes = [
+    src.summary, // e.g. "Source=Google Ads · Keyword=… · Campaign=… · Device=Android", first so it shows at a glance
     `LeadStage=${complete ? "Complete" : "Partial"}`,
     `StepsCompleted=${p.stepsCompleted} of 4`,
     `MonthlyBudget=${str(p.request.monthlyBudget)}`,
@@ -98,6 +101,8 @@ export function toLeadConnector(p: LeadPayload) {
     `MarketingConsent=${str(p.consent?.marketing ?? "")}`,
     `Agreed=${consent}`,
     `Reference=${p.reference}`,
+    `Referrer=${str(src.referrer)}`,
+    `ClickID=${str(src.clickId)}`,
     `IPAddress=${str(p.client.ip)}`,
     `FBCLID=${str(at.fbclid)}`,
     `UserAgent=${str(p.client.userAgent)}`,
